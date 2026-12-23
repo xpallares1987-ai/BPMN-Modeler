@@ -1,0 +1,696 @@
+@import 'bpmn-js/dist/assets/diagram-js.css';
+@import 'bpmn-js/dist/assets/bpmn-js.css';
+@import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
+@import 'dmn-js/dist/assets/diagram-js.css';
+@import 'dmn-js/dist/assets/dmn-js-shared.css';
+@import 'dmn-js/dist/assets/dmn-js-drd.css';
+@import 'dmn-js/dist/assets/dmn-js-decision-table.css';
+@import 'dmn-js/dist/assets/dmn-js-decision-table-controls.css';
+@import 'dmn-js/dist/assets/dmn-font/css/dmn.css';
+@import '@bpmn-io/form-js/dist/assets/form-js.css';
+@import '@bpmn-io/form-js/dist/assets/form-js-editor.css';
+@import 'diagram-js-minimap/assets/diagram-js-minimap.css';
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+:root {
+  --dot-color: #d1d5db;
+  --canvas-bg: #ffffff;
+}
+
+html.dark {
+  --dot-color: #334155;
+  --canvas-bg: #0f172a;
+}
+
+html.dark body {
+  background-color: #0b0f19;
+  color: #f1f5f9;
+}
+
+/* ========================================================= */
+/* --- Snap-to-Grid Canvas Alignment Pattern (BPMN) -------- */
+/* ========================================================= */
+
+.bpmn-canvas-grid {
+  background-size: 20px 20px !important;
+  background-image: radial-gradient(circle, var(--dot-color) 1.25px, transparent 1.25px) !important;
+  background-color: var(--canvas-bg) !important;
+}
+
+.bpmn-canvas-grid .djs-container {
+  background-color: transparent !important;
+}
+
+/* ========================================================= */
+/* --- High Fidelity Native Dark Mode Canvas Theme (BPMN) --- */
+/* ========================================================= */
+
+html.dark .djs-container {
+  background-color: #0f172a !important;
+}
+
+html.dark .djs-container svg {
+  background-color: transparent !important;
+}
+
+/* BPMN Tasks, Subprocesses, Data Objects, Text Annotations */
+html.dark .djs-visual > rect,
+html.dark .djs-visual > polygon,
+html.dark .djs-visual > circle,
+html.dark .djs-visual > ellipse {
+  fill: #1e293b !important; /* Dark Slate fill */
+  stroke: #94a3b8 !important; /* Clean Slate-400 stroke */
+}
+
+/* Start Events (Vibrant Emerald Glow) */
+html.dark [data-element-id*="StartEvent"] .djs-visual > circle,
+html.dark .bpmn-icon-start-event-none .djs-visual > circle {
+  stroke: #10b981 !important;
+  stroke-width: 2.5px !important;
+  fill: #064e3b !important;
+}
+
+/* End Events (Deep Coral / Red Accent) */
+html.dark [data-element-id*="EndEvent"] .djs-visual > circle,
+html.dark .bpmn-icon-end-event-none .djs-visual > circle {
+  stroke: #f43f5e !important;
+  stroke-width: 3.5px !important;
+  fill: #881337 !important;
+}
+
+/* Intermediate Catch/Throw Events (Sky Blue Accent) */
+html.dark [data-element-id*="IntermediateCatchEvent"] .djs-visual > circle,
+html.dark [data-element-id*="IntermediateThrowEvent"] .djs-visual > circle,
+html.dark [data-element-id*="BoundaryEvent"] .djs-visual > circle {
+  stroke: #38bdf8 !important;
+  stroke-width: 2px !important;
+  fill: #0c4a6e !important;
+}
+
+/* Gateways (Warm Amber / Gold Accent) */
+html.dark [data-element-id*="Gateway"] .djs-visual > polygon {
+  stroke: #f59e0b !important;
+  stroke-width: 2.5px !important;
+  fill: #1e293b !important;
+}
+
+/* Gateway Inner Glyphs (+, X, O) */
+html.dark [data-element-id*="Gateway"] .djs-visual > path {
+  stroke: #fbbf24 !important;
+  fill: #fbbf24 !important;
+}
+
+/* Sequence Flows, Message Flows, Associations */
+html.dark .djs-visual > path {
+  stroke: #94a3b8 !important;
+}
+
+/* Arrowheads & Markers */
+html.dark marker path,
+html.dark marker polygon,
+html.dark marker circle {
+  fill: #94a3b8 !important;
+  stroke: #94a3b8 !important;
+}
+
+/* SVG Text Labels & Typography */
+html.dark .djs-visual text,
+html.dark .djs-visual text tspan,
+html.dark .djs-label text,
+html.dark .djs-label tspan {
+  fill: #f8fafc !important; /* Crisp high-contrast white text */
+  font-weight: 500;
+}
+
+/* Pools and Lanes */
+html.dark [data-element-id*="Participant"] .djs-visual > rect,
+html.dark [data-element-id*="Lane"] .djs-visual > rect {
+  fill: #0b0f19 !important;
+  stroke: #334155 !important;
+}
+
+/* Hover & Selection Highlights */
+html.dark .djs-outline,
+html.dark .djs-selection-outline {
+  stroke: #38bdf8 !important;
+  stroke-width: 2px !important;
+}
+html.dark .djs-shape.selected .djs-outline,
+html.dark .djs-connection.selected .djs-outline {
+  stroke: #38bdf8 !important;
+  stroke-width: 2.5px !important;
+}
+
+/* Modeler Tool Palette */
+html.dark .djs-palette {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+  border-radius: 0.75rem !important;
+}
+html.dark .djs-palette .entry {
+  color: #cbd5e1 !important;
+}
+html.dark .djs-palette .entry:hover {
+  background-color: #334155 !important;
+  color: #60a5fa !important;
+  border-radius: 0.375rem !important;
+}
+
+/* Context Pad (Action Menu on Node) */
+html.dark .djs-context-pad {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark .djs-context-pad .entry {
+  color: #cbd5e1 !important;
+  background-color: transparent !important;
+}
+html.dark .djs-context-pad .entry:hover {
+  background-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+/* Popup / Replace Dialogs */
+html.dark .djs-popup {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #f1f5f9 !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark .djs-popup .djs-popup-header,
+html.dark .djs-popup .djs-popup-body {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+html.dark .djs-popup .entry {
+  color: #cbd5e1 !important;
+}
+html.dark .djs-popup .entry:hover {
+  background-color: #334155 !important;
+  color: #38bdf8 !important;
+}
+
+/* ========================================================= */
+/* --- DMN (DRD + Decision Table) Dark Mode Theme --- */
+/* ========================================================= */
+
+html.dark .dmn-js-parent {
+  background-color: #0f172a !important;
+}
+
+html.dark .dmn-decision-table-container,
+html.dark .tjs-table {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .tjs-head,
+html.dark .tjs-header,
+html.dark .tjs-header th {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+html.dark .tjs-cell,
+html.dark .tjs-cell td {
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .tjs-cell:hover {
+  background-color: #1e293b !important;
+}
+
+html.dark .tjs-input,
+html.dark .tjs-select {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+html.dark .tjs-context-menu {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .bjs-breadcrumbs {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .bjs-breadcrumbs a {
+  color: #60a5fa !important;
+}
+
+/* ========================================================= */
+/* --- Form-JS Dark Mode Theme --- */
+/* ========================================================= */
+
+html.dark .form-container,
+html.dark .fjs-editor-container {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .fjs-form-field {
+  color: #f1f5f9 !important;
+}
+
+html.dark .fjs-input,
+html.dark .fjs-select,
+html.dark .fjs-textarea {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+/* Minimap */
+.djs-minimap {
+  top: auto !important;
+  bottom: 24px !important;
+  right: 24px !important;
+  z-index: 50 !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  border: 1px solid #e5e7eb !important;
+  overflow: hidden !important;
+}
+
+html.dark .djs-minimap {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+  border-color: #334155 !important;
+}
+
+html.dark .djs-minimap .viewport {
+  stroke: #38bdf8 !important;
+}
+
+/* Diff Highlights for bpmn-js */
+.diff-added .djs-visual > :nth-child(1) {
+  stroke: #16a34a !important;
+  stroke-width: 3px !important;
+  fill: #dcfce7 !important;
+}
+html.dark .diff-added .djs-visual > :nth-child(1) {
+  stroke: #22c55e !important;
+  fill: #14532d !important;
+}
+
+.diff-removed .djs-visual > :nth-child(1) {
+  stroke: #ef4444 !important;
+  stroke-width: 3px !important;
+  fill: #fee2e2 !important;
+}
+html.dark .diff-removed .djs-visual > :nth-child(1) {
+  stroke: #f43f5e !important;
+  fill: #7f1d1d !important;
+}
+
+.diff-changed .djs-visual > :nth-child(1) {
+  stroke: #ca8a04 !important;
+  stroke-width: 3px !important;
+  fill: #fef9c3 !important;
+}
+html.dark .diff-changed .djs-visual > :nth-child(1) {
+  stroke: #eab308 !important;
+  fill: #713f12 !important;
+}
+
+.diff-layout .djs-visual > :nth-child(1) {
+  stroke-dasharray: 4 !important;
+}
+
+.comment-badge {
+  background: #eab308;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  border: 2px solid white;
+  z-index: 10;
+  transition: transform 0.1s ease-in-out;
+}
+.comment-badge:hover {
+  background: #ca8a04;
+  transform: scale(1.1);
+}
+
+/* Linting Visuals */
+.lint-error .djs-visual > :nth-child(1) {
+  stroke: #ef4444 !important;
+  stroke-width: 4px !important;
+  fill: #fef2f2 !important;
+}
+html.dark .lint-error .djs-visual > :nth-child(1) {
+  stroke: #ef4444 !important;
+  fill: #7f1d1d !important;
+}
+
+.lint-warning .djs-visual > :nth-child(1) {
+  stroke: #f59e0b !important;
+  stroke-width: 4px !important;
+  fill: #fffbeb !important;
+}
+html.dark .lint-warning .djs-visual > :nth-child(1) {
+  stroke: #f59e0b !important;
+  fill: #78350f !important;
+}
+
+@theme {
+  --animate-fade-in-up: fade-in-up 0.4s ease-out;
+  @keyframes fade-in-up {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+}
+
+/* Touch Quick Action Pulse Wave */
+@keyframes touch-ripple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.touch-ripple-effect {
+  animation: touch-ripple 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+/* Sticky Note Styling for Text Annotations */
+.djs-shape[data-element-id^="TextAnnotation_"] .djs-visual > path,
+.djs-shape[data-element-id*="TextAnnotation"] .djs-visual > path,
+.djs-shape[data-element-id*="Annotation"] .djs-visual > path {
+  stroke-width: 2px !important;
+  stroke: #ca8a04 !important;
+}
+
+.djs-shape[data-element-id^="TextAnnotation_"] .djs-label,
+.djs-shape[data-element-id*="TextAnnotation"] .djs-label,
+.djs-shape[data-element-id*="Annotation"] .djs-label {
+  background-color: #fef08a !important;
+  padding: 8px !important;
+  border-radius: 2px !important;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.1) !important;
+  border-left: 3px solid #ca8a04 !important;
+}
+
+/* Hide Text Annotations & Associated Lines to Reduce Clutter */
+.djs-annotation-hidden,
+.hide-text-annotations .djs-annotation-hidden,
+.hide-text-annotations .djs-shape[data-element-id*="TextAnnotation"],
+.hide-text-annotations .djs-shape[data-element-id*="textAnnotation"],
+.hide-text-annotations .djs-shape[data-element-id*="Annotation"],
+.hide-text-annotations .djs-connection[data-element-id*="Association"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Search Highlights */
+.search-highlight:not(.djs-connection) .djs-visual > :nth-child(1) {
+  stroke: #3b82f6 !important;
+  stroke-width: 3px !important;
+  fill: #eff6ff !important;
+}
+.search-highlight.djs-connection .djs-visual > :nth-child(1) {
+  stroke: #3b82f6 !important;
+  stroke-width: 3px !important;
+}
+
+/* For DMN Tables */
+.search-highlight {
+  background-color: #eff6ff !important;
+  outline: 2px solid #3b82f6 !important;
+}
+
+/* Heatmap Visuals */
+.heatmap-low .djs-visual > :nth-child(1) {
+  fill: #dcfce7 !important; /* green-100 */
+  stroke: #22c55e !important; /* green-500 */
+  stroke-width: 3px !important;
+}
+.heatmap-medium .djs-visual > :nth-child(1) {
+  fill: #fef08a !important; /* yellow-200 */
+  stroke: #eab308 !important; /* yellow-500 */
+  stroke-width: 3px !important;
+}
+.heatmap-high .djs-visual > :nth-child(1) {
+  fill: #fee2e2 !important; /* red-100 */
+  stroke: #ef4444 !important; /* red-500 */
+  stroke-width: 3px !important;
+}
+
+/* Global Search Highlight */
+.highlight-search .djs-visual > * {
+  stroke: #3b82f6 !important; /* Tailwind blue-500 */
+  stroke-width: 4px !important;
+  fill: #eff6ff !important; /* Tailwind blue-50 */
+}
+
+/* Smart Dark Mode Canvas Inversion */
+html.dark .bjs-container, html.dark .dmn-js-parent, html.dark .fjs-container {
+  filter: invert(0.9) hue-rotate(180deg) contrast(0.9);
+}
+/* Exclude properties panels from inversion */
+html.dark .bjs-properties-panel-parent, html.dark .dmn-js-properties-panel, html.dark .fjs-properties-panel {
+  filter: invert(0.9) hue-rotate(180deg) contrast(0.9) invert(1) hue-rotate(-180deg) contrast(1.1);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.5);
+  border-radius: 20px;
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(75, 85, 99, 0.5);
+}
+
+/* Lock Diagram CSS */
+.locked-diagram .djs-palette,
+.locked-diagram .djs-context-pad,
+.locked-diagram .bjs-powered-by,
+.locked-diagram .djs-segment-dragger,
+.locked-diagram .djs-resizer,
+.locked-diagram .djs-direct-editing-parent {
+  display: none !important;
+}
+.locked-diagram .djs-element {
+  pointer-events: none !important;
+}
+
+/* Lock Diagram CSS for Form and DMN Table */
+.locked-diagram .tjs-table,
+.locked-diagram .fjs-container {
+  pointer-events: none !important;
+}
+
+/* NProgress styling customization */
+#nprogress .bar {
+  background: #3b82f6 !important; /* Tailwind blue-500 */
+  height: 3px !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px #3b82f6, 0 0 5px #3b82f6 !important;
+}
+
+html.dark #nprogress .bar {
+  background: #60a5fa !important; /* Tailwind blue-400 */
+}
+
+html.dark #nprogress .peg {
+  box-shadow: 0 0 10px #60a5fa, 0 0 5px #60a5fa !important;
+}
+
+/* ========================================================= */
+/* --- Decision Table Conflict & Overlap Warning Highlights -- */
+/* ========================================================= */
+
+.dmn-decision-table-container tbody tr.dmn-rule-conflict-row {
+  background-color: rgba(244, 63, 94, 0.08) !important;
+  outline: 1.5px solid rgba(244, 63, 94, 0.4) !important;
+  outline-offset: -1px;
+}
+
+.dmn-decision-table-container tbody tr.dmn-rule-conflict-row td:first-child {
+  border-left: 3px solid #e11d48 !important;
+}
+
+.dmn-decision-table-container tbody tr.dmn-rule-overlap-row {
+  background-color: rgba(245, 158, 11, 0.07) !important;
+  outline: 1.5px solid rgba(245, 158, 11, 0.35) !important;
+  outline-offset: -1px;
+}
+
+.dmn-decision-table-container tbody tr.dmn-rule-overlap-row td:first-child {
+  border-left: 3px solid #d97706 !important;
+}
+
+.dmn-decision-table-container tbody tr.dmn-rule-shadow-row {
+  background-color: rgba(168, 85, 247, 0.07) !important;
+  outline: 1.5px solid rgba(168, 85, 247, 0.35) !important;
+  outline-offset: -1px;
+}
+
+.dmn-decision-table-container tbody tr.dmn-rule-shadow-row td:first-child {
+  border-left: 3px solid #9333ea !important;
+}
+
+html.dark .dmn-decision-table-container tbody tr.dmn-rule-conflict-row {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+  outline: 1.5px solid rgba(244, 63, 94, 0.5) !important;
+}
+
+html.dark .dmn-decision-table-container tbody tr.dmn-rule-overlap-row {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  outline: 1.5px solid rgba(245, 158, 11, 0.45) !important;
+}
+
+html.dark .dmn-decision-table-container tbody tr.dmn-rule-shadow-row {
+  background-color: rgba(168, 85, 247, 0.12) !important;
+  outline: 1.5px solid rgba(168, 85, 247, 0.45) !important;
+}
+
+/* --- Decision Table Keyboard Navigation Cell States --- */
+.dmn-decision-table-container td.dmn-cell-nav-selected {
+  outline: 2px solid #2563eb !important;
+  outline-offset: -2px !important;
+  background-color: rgba(37, 99, 235, 0.12) !important;
+  box-shadow: inset 0 0 0 1px #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.3) !important;
+  position: relative !important;
+  z-index: 10 !important;
+  transition: outline 0.05s ease, background-color 0.05s ease;
+}
+
+.dmn-decision-table-container td.selected,
+.dmn-decision-table-container td.focussed {
+  outline: 2px solid #2563eb !important;
+  outline-offset: -2px !important;
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+html.dark .dmn-decision-table-container td.dmn-cell-nav-selected {
+  outline: 2px solid #60a5fa !important;
+  background-color: rgba(96, 165, 250, 0.18) !important;
+  box-shadow: inset 0 0 0 1px #93c5fd, 0 0 0 2px rgba(96, 165, 250, 0.35) !important;
+}
+
+/* ========================================================= */
+/* --- BPMN Validation Error Highlight: Red Pulsing Borders - */
+/* ========================================================= */
+
+@keyframes bpmn-validation-pulse-border {
+  0% {
+    stroke: #ef4444 !important;
+    stroke-width: 3.5px !important;
+    filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.65)) !important;
+  }
+  50% {
+    stroke: #dc2626 !important;
+    stroke-width: 5px !important;
+    filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)) drop-shadow(0 0 4px rgba(220, 38, 38, 0.8)) !important;
+  }
+  100% {
+    stroke: #ef4444 !important;
+    stroke-width: 3.5px !important;
+    filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.65)) !important;
+  }
+}
+
+.highlight-validation-error.djs-element > .djs-visual > rect,
+.highlight-validation-error.djs-element > .djs-visual > circle,
+.highlight-validation-error.djs-element > .djs-visual > polygon,
+.highlight-validation-error.djs-element > .djs-visual > ellipse,
+.highlight-validation-error.djs-element > .djs-visual > path {
+  animation: bpmn-validation-pulse-border 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+  stroke: #ef4444 !important;
+  stroke-dasharray: none !important;
+}
+
+/* Red pulsing border overlay box */
+@keyframes bpmn-overlay-box-pulse {
+  0% {
+    border-color: rgba(239, 68, 68, 0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8), inset 0 0 10px rgba(239, 68, 68, 0.2);
+  }
+  50% {
+    border-color: rgba(220, 38, 38, 1);
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), inset 0 0 16px rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    border-color: rgba(239, 68, 68, 0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), inset 0 0 10px rgba(239, 68, 68, 0.2);
+  }
+}
+
+.bpmn-validation-pulsing-border {
+  animation: bpmn-overlay-box-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+}
+
+/* Badge hover tooltip styling */
+.bpmn-validation-badge-container {
+  z-index: 50;
+}
+
+/* Jump to node focal pulse marker */
+@keyframes jump-to-node-focus-pulse {
+  0% {
+    filter: drop-shadow(0 0 4px #6366f1) drop-shadow(0 0 10px #818cf8);
+    stroke: #6366f1 !important;
+    stroke-width: 4px !important;
+  }
+  50% {
+    filter: drop-shadow(0 0 12px #a855f7) drop-shadow(0 0 24px #c084fc);
+    stroke: #a855f7 !important;
+    stroke-width: 6px !important;
+  }
+  100% {
+    filter: drop-shadow(0 0 4px #6366f1) drop-shadow(0 0 10px #818cf8);
+    stroke: #6366f1 !important;
+    stroke-width: 4px !important;
+  }
+}
+
+.jump-focus-marker.djs-element > .djs-visual > rect,
+.jump-focus-marker.djs-element > .djs-visual > circle,
+.jump-focus-marker.djs-element > .djs-visual > polygon,
+.jump-focus-marker.djs-element > .djs-visual > path {
+  animation: jump-to-node-focus-pulse 0.8s ease-in-out infinite !important;
+}
+
+
+

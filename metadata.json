@@ -1,0 +1,6 @@
+{
+  "name": "Freight Forwarder Modeling Suite",
+  "description": "FCL Ocean Transport SPA combining BPMN, DMN, and Form modeling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
