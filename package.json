@@ -33,7 +33,7 @@
     "dmn-js": "^17.10.1",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "file-saver": "^2.0.5",
     "hotkeys-js": "^4.0.5",
     "html-to-image": "^1.11.13",
@@ -56,7 +56,7 @@
     "react-window": "^2.3.1",
     "recharts": "^3.10.1",
     "sql.js": "^1.17.0",
-    "vite": "^6.4.6",
+    "vite": "^8.4.6",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -76,7 +76,7 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.13",
     "typescript": "~5.8.2",
-    "vite": "^6.4.6",
+    "vite": "^8.4.6",
     "vite-plugin-pwa": "^1.3.0"
   }
 }
