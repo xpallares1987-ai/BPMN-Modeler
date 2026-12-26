@@ -26,6 +26,7 @@ import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { db } from '../../../lib/db';
 import type { VersionSnapshot } from '../../../lib/storage';
 import { dmnXml as defaultDmnXml } from '../../../data/schemas';
+import { createSecureId } from '../../../lib/idUtils';
 import type { FclMonteCarloConfig, FclMonteCarloResult } from '../../../lib/fclMonteCarloConfig';
 import {
   FCL_CONTAINER_ORDER,
@@ -77,7 +78,11 @@ import {
   type ImoVesselClassId,
 } from '../../../lib/imoCarbonCalculator';
 import { FclQuoteComparisonChart } from './FclQuoteComparisonChart';
+import { MultiModeCustomsPanel } from './MultiModeCustomsPanel';
+import { FclIncotermsMatrixPanel } from './fcl/FclIncotermsMatrixPanel';
+import { FclDdRiskPanel } from './fcl/FclDdRiskPanel';
 import { persistActiveFclExecutiveSnapshot } from '../../../lib/executiveSummaryPdf';
+import type { FreightTransportMode } from '../../../lib/multiModeCustomsCalculator';
 
 export interface FclFreightRateWidgetProps {
   /** Optional live DMN XML from the active modeler (falls back to store/Dexie/default DMN) */
@@ -114,32 +119,12 @@ export interface FclFreightRateWidgetProps {
   className?: string;
 }
 
-const CATEGORY_COLORS: Record<'ocean' | 'bunker' | 'port' | 'customs' | 'inland' | 'dd', string> = {
-  ocean: 'bg-blue-600 dark:bg-blue-500',
-  bunker: 'bg-amber-500 dark:bg-amber-400',
-  port: 'bg-teal-600 dark:bg-teal-500',
-  inland: 'bg-indigo-500 dark:bg-indigo-400',
-  customs: 'bg-slate-500 dark:bg-slate-400',
-  dd: 'bg-rose-500 dark:bg-rose-400',
-};
-
-const CATEGORY_LABELS: Record<'ocean' | 'bunker' | 'port' | 'customs' | 'inland' | 'dd', string> = {
-  ocean: 'Ocean Freight',
-  bunker: 'Bunker & Fuel',
-  port: 'Port THC',
-  inland: 'Inland Drayage',
-  customs: 'Customs & Ins.',
-  dd: 'D&D Risk',
-};
-
-const RISK_TRANSFER_STAGES = [
-  { idx: 0, label: 'Origin Factory' },
-  { idx: 1, label: 'On Board POL' },
-  { idx: 2, label: 'Arrival POD' },
-  { idx: 3, label: 'Named Place' },
-];
-
-type SubViewId = 'ledger' | 'dmn-sync' | 'incoterms' | 'dd-risk' | 'quotes' | 'compare' | 'bunker';
+import {
+  FCL_CATEGORY_COLORS as CATEGORY_COLORS,
+  FCL_CATEGORY_LABELS as CATEGORY_LABELS,
+  FCL_RISK_TRANSFER_STAGES as RISK_TRANSFER_STAGES,
+  type FclWidgetSubViewId as SubViewId,
+} from './fcl/fclWidgetConstants';
 
 export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
   dmnXmlOverride,
@@ -160,12 +145,14 @@ export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
   const dmnVersions = useWorkspaceStore((state) => state.dmnVersions);
   const latestDmnId = dmnVersions.length > 0 ? dmnVersions[0].id : null;
   const latestDmnPayload = useLiveQuery(
-    () => (latestDmnId && !dmnXmlOverride ? db.payloads.get(latestDmnId) : Promise.resolve(null)),
+    async () =>
+      latestDmnId && !dmnXmlOverride ? (await db.payloads.get(latestDmnId)) ?? null : null,
     [latestDmnId, dmnXmlOverride]
   );
 
   // Track immediately written DMN XML so local lookup reflects writebacks before parent prop updates
   const [localWrittenDmnXml, setLocalWrittenDmnXml] = useState<string | null>(null);
+  const [transportMode, setTransportMode] = useState<FreightTransportMode>('fcl');
 
   useEffect(() => {
     setLocalWrittenDmnXml(null);
@@ -723,7 +710,7 @@ export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
   const handleSaveCurrentQuote = useCallback(() => {
     const cleanCarrier = carrierName.trim() || dmnMatch.carrierName || 'Carrier';
     const nextQuote: SavedFreightQuote = {
-      id: `quote-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: createSecureId('quote', 6),
       label: `${cleanCarrier} · ${inputs.polCode} → ${inputs.podCode}`,
       polCode: inputs.polCode,
       podCode: inputs.podCode,
@@ -927,7 +914,7 @@ export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
           <div className="flex items-center gap-2">
             <Ship className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-              FCL Ocean Freight &amp; Landed Cost Calculator
+              Multi-Mode Freight &amp; Customs Landed Cost Calculator
             </h3>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -1027,6 +1014,27 @@ export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Multi-Mode Freight Switcher (FCL / LCL / Air) + HS Code Customs Duty & Import VAT */}
+      <MultiModeCustomsPanel
+        activeMode={transportMode}
+        onChangeMode={setTransportMode}
+        polCode={inputs.polCode}
+        podCode={inputs.podCode}
+        distanceNm={activeLane.distanceNm}
+        fclTotalLandedUsd={effectiveTotalLandedUsd}
+        fclInsuranceUsd={breakdown.insuranceTotal}
+        fcl20DcBenchmarkUsd={
+          activeLane.benchmarkBase20DcUsd +
+          activeLane.defaultOriginThc20Usd +
+          activeLane.defaultDestThc20Usd +
+          Math.round(inputs.vlsfoPricePerMt * activeLane.tradeFactorMtPerTeu) +
+          550
+        }
+        cargoValueUsd={inputs.declaredCargoValueUsd}
+        incoterm={incoterm}
+        onCargoValueChange={(val) => setInputs((prev) => ({ ...prev, declaredCargoValueUsd: val }))}
+      />
 
       {/* Primary KPI Strip */}
       <div
@@ -2411,455 +2419,27 @@ export const FclFreightRateWidget: React.FC<FclFreightRateWidgetProps> = ({
 
           {/* Sub-view 2: Incoterms 2020 Matrix & Transfer-of-Risk Comparison */}
           {activeSubView === 'incoterms' && (
-            <div className="space-y-4">
-              {/* Seller vs Buyer Proportional Split */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 bg-slate-50/50 dark:bg-slate-900/40 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {incotermSplit.spec.code} — {incotermSplit.spec.name}
-                    </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                      {incotermSplit.spec.shortRule}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 bg-white dark:bg-slate-900">
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Seller Pays ({incoterm})
-                    </div>
-                    <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-blue-700 dark:text-blue-400">
-                      {formatUsd(incotermSplit.sellerTotalUsd)}
-                    </div>
-                    <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                      {incotermSplit.sellerSharePct.toFixed(1)}% · {formatUsd(incotermSplit.sellerPerContainerUsd)}/box
-                    </div>
-                  </div>
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3 bg-white dark:bg-slate-900">
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Buyer Pays ({incoterm})
-                    </div>
-                    <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-teal-700 dark:text-teal-400">
-                      {formatUsd(incotermSplit.buyerTotalUsd)}
-                    </div>
-                    <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                      {incotermSplit.buyerSharePct.toFixed(1)}% · {formatUsd(incotermSplit.buyerPerContainerUsd)}/box
-                    </div>
-                  </div>
-                </div>
-
-                <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
-                  {incotermSplit.sellerSharePct > 0 && (
-                    <div
-                      className="bg-blue-600 dark:bg-blue-500 h-full transition-all duration-200"
-                      style={{ width: `${incotermSplit.sellerSharePct}%` }}
-                    />
-                  )}
-                  {incotermSplit.buyerSharePct > 0 && (
-                    <div
-                      className="bg-teal-600 dark:bg-teal-500 h-full transition-all duration-200"
-                      style={{ width: `${incotermSplit.buyerSharePct}%` }}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Transfer of Risk vs Cost Milestone Strip */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Transfer-of-Risk &amp; Cost Milestones
-                  </span>
-                  <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                    Risk Stage {incotermSplit.spec.riskTransferStageIndex + 1} · Cost Stage{' '}
-                    {incotermSplit.spec.costTransferStageIndex + 1}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-4 gap-2">
-                  {RISK_TRANSFER_STAGES.map((stage) => {
-                    const isTransferPoint = stage.idx === incotermSplit.spec.riskTransferStageIndex;
-                    const isCostOnlyPoint =
-                      stage.idx === incotermSplit.spec.costTransferStageIndex &&
-                      incotermSplit.spec.costTransferStageIndex !== incotermSplit.spec.riskTransferStageIndex;
-                    const isSellerRisk = stage.idx < incotermSplit.spec.riskTransferStageIndex;
-                    const stageLabel =
-                      stage.idx === 1
-                        ? `On Board ${inputs.polCode}`
-                        : stage.idx === 2
-                        ? `Arrival ${inputs.podCode}`
-                        : stage.label;
-                    return (
-                      <div
-                        key={stage.idx}
-                        className={`p-2 rounded-md border text-center transition-colors ${
-                          isTransferPoint
-                            ? 'border-amber-400 dark:border-amber-500/80 bg-amber-50/70 dark:bg-amber-950/30'
-                            : isCostOnlyPoint
-                            ? 'border-blue-300 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/30'
-                            : isSellerRisk
-                            ? 'border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/20'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/30'
-                        }`}
-                      >
-                        <div className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
-                          {stageLabel}
-                        </div>
-                        <div
-                          className={`text-[10px] mt-0.5 ${
-                            isTransferPoint
-                              ? 'text-amber-800 dark:text-amber-300 font-semibold'
-                              : isCostOnlyPoint
-                              ? 'text-blue-700 dark:text-blue-300 font-semibold'
-                              : isSellerRisk
-                              ? 'text-blue-700 dark:text-blue-400'
-                              : 'text-teal-700 dark:text-teal-400'
-                          }`}
-                        >
-                          {isTransferPoint
-                            ? 'Risk Transfers'
-                            : isCostOnlyPoint
-                            ? 'Cost Transfers'
-                            : isSellerRisk
-                            ? 'Seller Risk'
-                            : 'Buyer Risk'}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
-                  <p>{incotermSplit.spec.riskTransferMilestone}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {incotermSplit.spec.costTransferNote}
-                  </p>
-                </div>
-              </div>
-
-              {/* All-5 Incoterms 2020 Side-by-Side Comparison Matrix */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
-                    Compare All Incoterms 2020 Rules
-                  </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Click any row to switch active rule
-                  </span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-left">
-                        <th className="py-2 pr-2 font-medium">Incoterm</th>
-                        <th className="py-2 px-2 font-medium text-right">Seller</th>
-                        <th className="py-2 px-2 font-medium text-right">Buyer</th>
-                        <th className="py-2 pl-2 font-medium w-28">Split</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                      {incotermMatrix.map((row) => {
-                        const isActive = row.code === incoterm;
-                        return (
-                          <tr
-                            key={row.code}
-                            onClick={() => handleSelectIncoterm(row.code)}
-                            className={`cursor-pointer transition-colors ${
-                              isActive
-                                ? 'bg-blue-50/70 dark:bg-blue-950/30'
-                                : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
-                            }`}
-                          >
-                            <td className="py-2.5 pr-2">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100">
-                                {row.code}{' '}
-                                <span className="font-normal text-slate-500 dark:text-slate-400">
-                                  · {row.spec.name}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {row.spec.riskTransferStageIndex === 0
-                                  ? 'Risk at Origin Factory'
-                                  : row.spec.riskTransferStageIndex === 1
-                                  ? `Risk on Board ${inputs.polCode}${
-                                      row.code === 'CIF' ? ` · Cost to ${inputs.podCode}` : ''
-                                    }`
-                                  : `Risk at Named Destination (${inputs.podCode})`}
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-2 text-right font-mono font-semibold tabular-nums text-blue-700 dark:text-blue-400 whitespace-nowrap">
-                              {formatUsd(row.sellerTotalUsd)}
-                            </td>
-                            <td className="py-2.5 px-2 text-right font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400 whitespace-nowrap">
-                              {formatUsd(row.buyerTotalUsd)}
-                            </td>
-                            <td className="py-2.5 pl-2">
-                              <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
-                                {row.sellerSharePct > 0 && (
-                                  <div
-                                    className="bg-blue-600 dark:bg-blue-500 h-full"
-                                    style={{ width: `${row.sellerSharePct}%` }}
-                                  />
-                                )}
-                                {row.buyerSharePct > 0 && (
-                                  <div
-                                    className="bg-teal-600 dark:bg-teal-500 h-full"
-                                    style={{ width: `${row.buyerSharePct}%` }}
-                                  />
-                                )}
-                              </div>
-                              <div className="mt-0.5 text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 flex justify-between">
-                                <span>{row.sellerSharePct.toFixed(0)}%</span>
-                                <span>{row.buyerSharePct.toFixed(0)}%</span>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <FclIncotermsMatrixPanel
+              incoterm={incoterm}
+              incotermSplit={incotermSplit}
+              incotermMatrix={incotermMatrix}
+              polCode={inputs.polCode}
+              podCode={inputs.podCode}
+              riskTransferStages={RISK_TRANSFER_STAGES}
+              onSelectIncoterm={handleSelectIncoterm}
+            />
           )}
 
           {/* Sub-view 3: Demurrage & Detention (D&D) Risk Coupling */}
           {activeSubView === 'dd-risk' && (
-            <div className="space-y-4">
-              {/* Source Banner & Live Monte Carlo Trigger */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 bg-slate-50/60 dark:bg-slate-900/40">
-                <div className="flex items-center gap-2 min-w-0">
-                  <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {ddRisk.source === 'monte-carlo-live'
-                        ? `Coupled to Live Monte Carlo (${ddRisk.sampleCount.toLocaleString()} runs)`
-                        : 'Analytical Port Dwell & Customs Estimate'}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      Scaled for {inputs.containerSize}: Tier 1 {formatUsd(ddRisk.tier1RatePerContainerUsd)}/day ·
-                      Tier 2 {formatUsd(ddRisk.tier2RatePerContainerUsd)}/day
-                    </div>
-                  </div>
-                </div>
-
-                {onRunMonteCarlo && (
-                  <button
-                    id="fcl-dd-run-mc-btn"
-                    type="button"
-                    disabled={isSimulatingMonteCarlo}
-                    onClick={onRunMonteCarlo}
-                    className="px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    <span>
-                      {isSimulatingMonteCarlo
-                        ? 'Running...'
-                        : ddRisk.source === 'monte-carlo-live'
-                        ? 'Re-run Monte Carlo'
-                        : 'Run Monte Carlo'}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              {/* D&D Tariff & Free-Time Parameters */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label
-                    htmlFor="fcl-dd-free-days-input"
-                    className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1"
-                  >
-                    Free Time (days)
-                  </label>
-                  <input
-                    id="fcl-dd-free-days-input"
-                    type="number"
-                    min={0}
-                    max={21}
-                    value={ddConfig.freeDays}
-                    onChange={(e) =>
-                      setDdConfig((prev) => ({
-                        ...prev,
-                        freeDays: Math.max(0, parseInt(e.target.value, 10) || 0),
-                      }))
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="fcl-dd-tier1-days-input"
-                    className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1"
-                  >
-                    Tier 1 Window (d)
-                  </label>
-                  <input
-                    id="fcl-dd-tier1-days-input"
-                    type="number"
-                    min={1}
-                    max={14}
-                    value={ddConfig.tier1DurationDays}
-                    onChange={(e) =>
-                      setDdConfig((prev) => ({
-                        ...prev,
-                        tier1DurationDays: Math.max(1, parseInt(e.target.value, 10) || 1),
-                      }))
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="fcl-dd-tier1-rate-input"
-                    className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1"
-                  >
-                    Tier 1 ($/20&apos;/d)
-                  </label>
-                  <input
-                    id="fcl-dd-tier1-rate-input"
-                    type="number"
-                    min={0}
-                    step={10}
-                    value={ddConfig.tier1DailyRate20Usd}
-                    onChange={(e) =>
-                      setDdConfig((prev) => ({
-                        ...prev,
-                        tier1DailyRate20Usd: Math.max(0, parseFloat(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="fcl-dd-tier2-rate-input"
-                    className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1"
-                  >
-                    Tier 2 ($/20&apos;/d)
-                  </label>
-                  <input
-                    id="fcl-dd-tier2-rate-input"
-                    type="number"
-                    min={0}
-                    step={10}
-                    value={ddConfig.tier2DailyRate20Usd}
-                    onChange={(e) =>
-                      setDdConfig((prev) => ({
-                        ...prev,
-                        tier2DailyRate20Usd: Math.max(0, parseFloat(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-              </div>
-
-              {/* Include D&D in Headline Landed Cost Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input
-                    id="fcl-dd-include-toggle"
-                    type="checkbox"
-                    checked={ddConfig.includeInLandedCost}
-                    onChange={(e) =>
-                      setDdConfig((prev) => ({
-                        ...prev,
-                        includeInLandedCost: e.target.checked,
-                      }))
-                    }
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span>
-                    Fold {ddConfig.selectedPercentile.toUpperCase()} D&amp;D Exposure into Total Landed Cost
-                  </span>
-                </label>
-
-                <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-md">
-                  {(['p50', 'p90', 'p95'] as DdRiskPercentile[]).map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => setDdConfig((prev) => ({ ...prev, selectedPercentile: pct }))}
-                      className={`px-2 py-1 text-[11px] font-medium uppercase rounded transition-colors cursor-pointer ${
-                        ddConfig.selectedPercentile === pct
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {pct}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* P50 / P90 / P95 Percentile Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-left">
-                      <th className="py-2 pr-2 font-medium">Percentile</th>
-                      <th className="py-2 px-2 font-medium text-right">Dwell + Customs</th>
-                      <th className="py-2 px-2 font-medium text-right">Billable</th>
-                      <th className="py-2 px-2 font-medium text-right">D&amp;D Exposure</th>
-                      <th className="py-2 pl-2 font-medium text-right">Risk-Adj. Landed</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    {(['p50', 'p90', 'p95'] as DdRiskPercentile[]).map((key) => {
-                      const row = ddRisk.exposures[key];
-                      const selected = ddConfig.selectedPercentile === key;
-                      return (
-                        <tr
-                          key={key}
-                          onClick={() =>
-                            setDdConfig((prev) => ({ ...prev, selectedPercentile: key }))
-                          }
-                          className={`cursor-pointer transition-colors ${
-                            selected
-                              ? 'bg-blue-50/60 dark:bg-blue-950/30'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                          }`}
-                        >
-                          <td className="py-2.5 pr-2">
-                            <div className="font-semibold text-slate-900 dark:text-slate-100">
-                              {row.label}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                              Port {row.portDwellDays}d + Customs {row.customsDelayDays}d
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                            {row.totalTerminalDays}d
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                            {row.chargeableDays > 0
-                              ? `${row.chargeableDays}d (${row.tier1Days}T1/${row.tier2Days}T2)`
-                              : 'Within free'}
-                          </td>
-                          <td
-                            className={`py-2.5 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
-                              row.ddTotalShipmentUsd > 0
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : 'text-emerald-700 dark:text-emerald-400'
-                            }`}
-                          >
-                            {row.ddTotalShipmentUsd > 0
-                              ? `+${formatUsd(row.ddTotalShipmentUsd)}`
-                              : '$0'}
-                          </td>
-                          <td className="py-2.5 pl-2 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                            {formatUsd(row.riskAdjustedLandedUsd)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <FclDdRiskPanel
+              containerSize={inputs.containerSize}
+              ddConfig={ddConfig}
+              setDdConfig={setDdConfig}
+              ddRisk={ddRisk}
+              onRunMonteCarlo={onRunMonteCarlo}
+              isSimulatingMonteCarlo={isSimulatingMonteCarlo}
+            />
           )}
 
           {/* Sub-view 4: Side-by-Side 3-Carrier FCL Rate & IMO Carbon Comparison Matrix */}

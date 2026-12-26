@@ -58,6 +58,7 @@ export default function DmnHistoryView({
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [editLabelText, setEditLabelText] = useState('');
   const [activeTab, setActiveTab] = useState<'LIST' | 'COMPARE'>('LIST');
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   // Filter history entries
   const filteredHistory = useMemo(() => {
@@ -119,12 +120,11 @@ export default function DmnHistoryView({
   };
 
   const handleClearHistory = () => {
-    if (confirm('Clear all unpinned evaluation history for this decision table?')) {
-      const updated = clearHistory(activeTable.decisionId);
-      onUpdateHistory(updated);
-      onSelectCompareA(null);
-      onSelectCompareB(null);
-    }
+    const updated = clearHistory(activeTable.decisionId);
+    onUpdateHistory(updated);
+    onSelectCompareA(null);
+    onSelectCompareB(null);
+    setConfirmingClear(false);
   };
 
   const handleExportHistory = () => {
@@ -191,15 +191,36 @@ export default function DmnHistoryView({
                   <Download className="w-3.5 h-3.5" />
                   <span>Export</span>
                 </button>
-                <button
-                  id="history-clear-btn"
-                  onClick={handleClearHistory}
-                  className="p-1 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 rounded text-[11px] flex items-center gap-1 transition-colors"
-                  title="Clear unpinned history"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear</span>
-                </button>
+                {confirmingClear ? (
+                  <div className="inline-flex items-center gap-1 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5">
+                    <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">Clear unpinned?</span>
+                    <button
+                      type="button"
+                      onClick={handleClearHistory}
+                      className="px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingClear(false)}
+                      className="px-1 py-0.5 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-medium cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    id="history-clear-btn"
+                    type="button"
+                    onClick={() => setConfirmingClear(true)}
+                    className="p-1 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 rounded text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Clear unpinned history"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Clear</span>
+                  </button>
+                )}
               </>
             )}
           </div>

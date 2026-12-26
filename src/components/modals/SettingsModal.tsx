@@ -16,7 +16,8 @@ import {
   History,
   Trash2,
   Download,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Globe
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { formatUploadBytes } from '../../lib/uploadSanitizer';
@@ -25,6 +26,16 @@ import {
   exportAutoPruneAuditLogJson,
   type AutoPruneTimeRangeFilter,
 } from '../../lib/storageDiagnostics';
+import {
+  SUPPORTED_LOCALES,
+  loadLocalePreferences,
+  saveLocalePreferences,
+  formatLocalizedDateTime,
+  formatLocalizedCurrency,
+  type LocalePreferences,
+  type SupportedLocaleId,
+  type DateStylePreference,
+} from '../../lib/localeFormatter';
 import StorageQuotaPanel from './StorageQuotaPanel';
 import WorkspaceSyncPanel from './WorkspaceSyncPanel';
 import SqliteBackupPanel from './SqliteBackupPanel';
@@ -85,6 +96,15 @@ export default function SettingsModal({ isOpen, onClose, defaultSection = 'autos
   const [isExportingAuditLog, setIsExportingAuditLog] = useState(false);
   const [auditExportNotice, setAuditExportNotice] = useState<string | null>(null);
   const [autoPruneTimeFilter, setAutoPruneTimeFilter] = useState<AutoPruneTimeRangeFilter>('all');
+  const [localePrefs, setLocalePrefs] = useState<LocalePreferences>(() => loadLocalePreferences());
+
+  const updateLocalePrefs = (patch: Partial<LocalePreferences>) => {
+    setLocalePrefs((prev) => {
+      const next: LocalePreferences = { ...prev, ...patch };
+      saveLocalePreferences(next);
+      return next;
+    });
+  };
 
   const { filteredAutoPruneLog, autoPruneCounts } = useMemo(() => {
     const now = new Date();
@@ -930,6 +950,80 @@ export default function SettingsModal({ isOpen, onClose, defaultSection = 'autos
                   />
                   <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-amber-600"></div>
                 </label>
+              </div>
+
+              <div className="pt-2 space-y-1">
+                <h3 className="text-xs font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">
+                  Regional Formatting
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Choose locale conventions for freight rates, shipment dates, and timestamps across the workspace.
+                </p>
+              </div>
+
+              <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-800 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-indigo-500" />
+                      Locale & Number Format
+                    </span>
+                    <select
+                      id="settings-locale-select"
+                      value={localePrefs.locale}
+                      onChange={(e) =>
+                        updateLocalePrefs({ locale: e.target.value as SupportedLocaleId })
+                      }
+                      className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {SUPPORTED_LOCALES.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label} ({opt.decimalExample})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 block">
+                      Date Style
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['short', 'medium', 'iso'] as DateStylePreference[]).map((style) => (
+                        <button
+                          key={style}
+                          type="button"
+                          onClick={() => updateLocalePrefs({ dateStyle: style })}
+                          className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            localePrefs.dateStyle === style
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
+                          }`}
+                        >
+                          {style === 'iso' ? 'ISO' : style === 'short' ? 'Short' : 'Medium'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-gray-700/70">
+                  <label className="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+                    <input
+                      id="settings-24h-toggle"
+                      type="checkbox"
+                      checked={localePrefs.use24HourTime}
+                      onChange={(e) => updateLocalePrefs({ use24HourTime: e.target.checked })}
+                      className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Use 24-hour clock for cutoffs & timestamps</span>
+                  </label>
+
+                  <div className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300">
+                    {formatLocalizedCurrency(28450, 'USD', { locale: localePrefs.locale })} ·{' '}
+                    {formatLocalizedDateTime(new Date('2026-10-15T14:35:00Z'), localePrefs)}
+                  </div>
+                </div>
               </div>
             </div>
           )}

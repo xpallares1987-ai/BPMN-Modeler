@@ -5,6 +5,7 @@
 
 import { saveAs } from 'file-saver';
 import { db } from './db';
+import { createSecureId } from './idUtils';
 
 export interface GroundingSource {
   title: string;
@@ -71,7 +72,7 @@ export function normalizeThreadTags(tags: string[] | undefined | null): string[]
 }
 
 export function createThreadId(): string {
-  return `adv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return createSecureId('adv', 8);
 }
 
 export function deriveThreadTitle(messages: AdvisorChatMessage[]): string {

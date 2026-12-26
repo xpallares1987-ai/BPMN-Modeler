@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, lazy, Suspense, useCallback } from 
 import BpmnViewer from 'bpmn-js/lib/NavigatedViewer';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { bpmnXml } from '../../data/schemas';
-import { Play, RotateCcw, Activity, Clock, MapPin, Truck, Ship, FileCheck, CheckCircle, Box, BarChart2, Cpu, Zap, Gauge, TrendingUp, GitCompare, AlertTriangle } from 'lucide-react';
+import { Play, RotateCcw, Activity, Clock, MapPin, Truck, Ship, FileCheck, CheckCircle, Box, BarChart2, Cpu, Zap, Gauge, TrendingUp, GitCompare, AlertTriangle, Compass, DollarSign, FlaskConical, Scale } from 'lucide-react';
 import ErrorBoundary from '../layout/ErrorBoundary';
 import { SimulationKPISidebar } from '../simulation/SimulationKPISidebar';
 import { SimulationPlaybackControl } from '../simulation/SimulationPlaybackControl';
@@ -17,7 +17,29 @@ import { SensitivityResultsPanel } from '../simulation/panels/SensitivityResults
 import { ComparisonResultsPanel } from '../simulation/panels/ComparisonResultsPanel';
 import { FclFreightRateWidget } from '../simulation/panels/FclFreightRateWidget';
 import { SimulationDmnEvaluator } from '../simulation/SimulationDmnEvaluator';
+import { FormDmnBpmnRunner } from '../simulation/FormDmnBpmnRunner';
 import { BpmnModelKpiOverlay } from '../simulation/BpmnModelKpiOverlay';
+import { FreightQuoteBuilderPanel } from '../simulation/FreightQuoteBuilderPanel';
+import { ActiveShipmentsPipelinePanel } from '../simulation/ActiveShipmentsPipelinePanel';
+import { DisruptionPlaybooksPanel } from '../simulation/DisruptionPlaybooksPanel';
+import { FreightOpsCalculatorsPanel } from '../simulation/FreightOpsCalculatorsPanel';
+import { FreightExceptionsClaimsPanel } from '../simulation/FreightExceptionsClaimsPanel';
+import { CustomsHsCodeEstimatorPanel } from '../simulation/CustomsHsCodeEstimatorPanel';
+import { QuoteScenarioComparisonModal } from '../simulation/QuoteScenarioComparisonModal';
+import { EndToEndScenarioRunnerModal } from '../simulation/EndToEndScenarioRunnerModal';
+import {
+  OPS_SUB_VIEW_ITEMS,
+  SimulationNavRail,
+  type SimulationOpsSubView,
+  type SimulationViewTab,
+} from '../simulation/SimulationNavRail';
+import RfqTenderBidMatrixPanel from '../simulation/RfqTenderBidMatrixPanel';
+import VesselScheduleCalendarPanel from '../simulation/VesselScheduleCalendarPanel';
+import CfsConsolidationSchedulerPanel from '../simulation/CfsConsolidationSchedulerPanel';
+import EdiXmlExporterModal from '../simulation/EdiXmlExporterModal';
+import type { SqliteShipmentRow } from '../../lib/sqlitePersistence';
+import MaritimeRouteMap from '../simulation/MaritimeRouteMap';
+import ContainerLoadPlanner from '../simulation/ContainerLoadPlanner';
 import { SimulationScenario } from '../../types';
 import { formatUsd } from '../../lib/fclFreightCalculator';
 import {
@@ -59,8 +81,38 @@ export default function SimulationTab() {
   const [bottleneckEvents, setBottleneckEvents] = useState<{ time: number; task: string; severity: 'Critical' | 'Warning' | 'Moderate'; durationDays: number; }[]>([]);
   const [metrics, setMetrics] = useState({ memory: 0, fps: 0, latency: 0 });
 
-  // Comparison State (Run A vs Run B)
-  const [activeViewTab, setActiveViewTab] = useState<'single' | 'decision' | 'rates' | 'comparison' | 'montecarlo' | 'sensitivity'>('single');
+  // Consolidated Simulation View State (default to interactive Form -> DMN -> BPMN Simulation Runner)
+  const [activeViewTab, setActiveViewTab] = useState<SimulationViewTab>('runner');
+  const [opsSubView, setOpsSubView] = useState<SimulationOpsSubView>('shipments');
+  const [isE2eRunnerOpen, setIsE2eRunnerOpen] = useState(false);
+  const [isScenarioCompareOpen, setIsScenarioCompareOpen] = useState(false);
+  const [isEdiExporterOpen, setIsEdiExporterOpen] = useState(false);
+  const [ediShipment, setEdiShipment] = useState<SqliteShipmentRow | null>(null);
+
+  useEffect(() => {
+    const handleSimDeepLink = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.simView) {
+        setActiveViewTab(detail.simView);
+        if (detail.simView === 'montecarlo') {
+          setShowMonteCarloConfigPanel(true);
+        }
+      }
+      if (detail?.opsSubView) {
+        setOpsSubView(detail.opsSubView);
+      }
+    };
+    const handleOpenEdi = () => {
+      setEdiShipment(null);
+      setIsEdiExporterOpen(true);
+    };
+    window.addEventListener('navigate-simulation-view', handleSimDeepLink);
+    window.addEventListener('open-edi-xml-exporter', handleOpenEdi);
+    return () => {
+      window.removeEventListener('navigate-simulation-view', handleSimDeepLink);
+      window.removeEventListener('open-edi-xml-exporter', handleOpenEdi);
+    };
+  }, []);
   const [liveDmnEvaluation, setLiveDmnEvaluation] = useState<{
     outputs: Record<string, any>;
     inputs: Record<string, any>;
@@ -113,12 +165,16 @@ export default function SimulationTab() {
   }, [currentXml, watchMode]);
 
   useEffect(() => {
+    if (!isSimulating && !isPlaying) return;
+
     let frameId: number;
     let frameCount = 0;
     let lastFpsTime = performance.now();
-    let timeoutId: any;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
     
     const measure = () => {
+      if (cancelled) return;
       const now = performance.now();
       frameCount++;
       
@@ -127,6 +183,7 @@ export default function SimulationTab() {
         
         const start = performance.now();
         timeoutId = setTimeout(() => {
+          if (cancelled) return;
           const latency = performance.now() - start;
           setMetrics({ memory: mem, fps: frameCount, latency: Number(latency.toFixed(1)) });
           frameCount = 0;
@@ -141,10 +198,11 @@ export default function SimulationTab() {
     frameId = requestAnimationFrame(measure);
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frameId);
-      clearTimeout(timeoutId);
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
     };
-  }, []);
+  }, [isSimulating, isPlaying]);
 
   // Simulation Inputs
   const [origin, setOrigin] = useState('Shanghai (CNSHA)');
@@ -180,7 +238,7 @@ export default function SimulationTab() {
   const bpmnVersions = useWorkspaceStore(state => state.bpmnVersions);
   useEffect(() => {
     if (bpmnVersions && bpmnVersions.length > 0) {
-      setCurrentXml(bpmnVersions[0].data);
+      setCurrentXml(bpmnVersions[0].data ?? bpmnXml);
     } else {
       setCurrentXml(bpmnXml);
     }
@@ -228,7 +286,7 @@ export default function SimulationTab() {
       const actualVariance = (Math.random() - 0.3) * varianceMult; 
       const actual = Math.round(baseExpected + actualVariance);
       
-      let bottleneckTask = undefined;
+      let bottleneckTask: string | undefined = undefined;
       if (actual < baseExpected - 30 && tasks.length > 0) {
         bottleneckTask = tasks[Math.floor(Math.random() * tasks.length)];
         bottlenecks.push({ month, task: bottleneckTask });
@@ -298,6 +356,23 @@ export default function SimulationTab() {
       ]);
 
       // Persist simulation run through workspaceStore SQLite WASM persistence adapter
+      const originCodeMatch = origin.match(/\(([A-Z]{5})\)/);
+      const destCodeMatch = destination.match(/\(([A-Z]{5})\)/);
+      const derivedTradeLane = `${originCodeMatch?.[1] || 'CNSHA'} → ${destCodeMatch?.[1] || 'NLRTM'}`;
+      const derivedCarrier =
+        (liveDmnEvaluation?.outputs?.CarrierName as string | undefined) ||
+        (liveDmnEvaluation?.outputs?.carrier as string | undefined) ||
+        'Maersk';
+      const rawEq = (lastLandedCostQuote?.containerSize || '').toUpperCase();
+      const derivedEquipment: '20DC' | '40DC' | '40HC' | 'LCL' =
+        rawEq === '20DC' || rawEq === '40DC' || rawEq === '40HC'
+          ? rawEq
+          : fclVolume <= 1
+            ? 'LCL'
+            : fclVolume <= 6
+              ? '20DC'
+              : '40HC';
+
       void useWorkspaceStore
         .getState()
         .recordSimulationRun({
@@ -307,6 +382,9 @@ export default function SimulationTab() {
           fclVolume,
           result: res,
           config: fclMonteCarloConfig,
+          carrier: derivedCarrier,
+          tradeLane: derivedTradeLane,
+          equipmentType: derivedEquipment,
         })
         .catch((sqliteErr) => {
           console.warn('Could not log Monte Carlo run to local SQLite WASM:', sqliteErr);
@@ -433,7 +511,7 @@ export default function SimulationTab() {
       const actualVariance = (Math.random() - 0.3) * varianceMult; 
       const actual = Math.round(baseExpected + actualVariance);
       
-      let bottleneckTask = undefined;
+      let bottleneckTask: string | undefined = undefined;
       if (actual < baseExpected - 50 && tasks.length > 0) {
         bottleneckTask = tasks[Math.floor(Math.random() * tasks.length)];
       }
@@ -711,7 +789,7 @@ export default function SimulationTab() {
   );
 
   return (
-    <div className="flex w-full h-full bg-gray-50 overflow-hidden animate-fade-in">
+    <div className="flex flex-col lg:flex-row w-full h-full bg-gray-50 dark:bg-slate-950 overflow-hidden animate-fade-in">
       <style>{`
         .highlight-node:not(.djs-connection) .djs-visual > :nth-child(1) {
           fill: #eff6ff !important;
@@ -745,163 +823,67 @@ export default function SimulationTab() {
         }
       `}</style>
       
-      <div className="w-96 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 z-10 shadow-sm overflow-y-auto">
-        <div className="p-5 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-          <div className="flex flex-col gap-2 mb-2">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <Activity className="w-5 h-5 text-blue-600" />
-              Process Analytics
-            </h2>
-            <div className="flex flex-wrap gap-0.5 bg-white/80 p-0.5 rounded border border-gray-200 text-xs font-medium">
-              <button
-                onClick={() => setActiveViewTab('single')}
-                className={`px-2 py-1 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'single' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                Single
-              </button>
-              <button
-                id="simulation-tab-dmn-view-btn"
-                onClick={() => setActiveViewTab('decision')}
-                className={`px-2 py-1 rounded transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'decision' ? 'bg-indigo-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <Cpu className="w-3 h-3" /> DMN
-              </button>
-              <button
-                id="simulation-tab-rates-view-btn"
-                onClick={() => setActiveViewTab('rates')}
-                className={`px-2 py-1 rounded transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'rates' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <Ship className="w-3 h-3" /> Rates
-              </button>
-              <button
-                onClick={() => setActiveViewTab('comparison')}
-                className={`px-2 py-1 rounded transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'comparison' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <GitCompare className="w-3 h-3" /> Compare
-              </button>
-              <button
-                id="simulation-tab-montecarlo-btn"
-                onClick={() => {
-                  setActiveViewTab('montecarlo');
-                  setShowMonteCarloConfigPanel(true);
-                }}
-                className={`px-2 py-1 rounded transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'montecarlo' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <TrendingUp className="w-3 h-3" /> Monte Carlo
-              </button>
-              <button
-                onClick={() => setActiveViewTab('sensitivity')}
-                className={`px-2 py-1 rounded transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${activeViewTab === 'sensitivity' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <Gauge className="w-3 h-3" /> Sensitivity
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-gray-600">
-            {activeViewTab === 'single' 
-              ? 'Estimate FCL lead times and identify bottlenecks based on active variables.' 
-              : activeViewTab === 'decision'
-              ? 'Evaluate live DMN decision tables, test input values, and stream calculated outcomes into the process.'
-              : activeViewTab === 'rates'
-              ? 'Calculate total landed FCL ocean transport costs across container sizes, VLSFO bunker adjustments, and port charges.'
-              : activeViewTab === 'comparison'
-              ? 'Compare Run A (Baseline) vs Run B (Scenario) side-by-side.'
-              : activeViewTab === 'montecarlo'
-              ? 'Run stochastic Monte Carlo simulations with variable freight delays.'
-              : 'Analyze parameter sensitivity on end-to-end freight transit times.'}
-          </p>
-
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-blue-200/60 text-xs">
-            <span className="font-semibold text-gray-700 flex items-center gap-1.5">
-              <Zap className={`w-3.5 h-3.5 ${watchMode ? 'text-amber-500 fill-amber-500' : 'text-gray-400'}`} />
-              <span>Watch Mode (Auto-run on changes)</span>
-            </span>
-            <button
-              onClick={() => setWatchMode(!watchMode)}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                watchMode ? 'bg-amber-500 text-white shadow-xs' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-            >
-              {watchMode ? 'ACTIVE' : 'OFF'}
-            </button>
-          </div>
-        </div>
+      <div className="w-full lg:w-80 xl:w-96 max-h-[40vh] lg:max-h-none bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-slate-800 flex flex-col flex-shrink-0 z-10 shadow-sm overflow-y-auto">
+        <SimulationNavRail
+          activeViewTab={activeViewTab}
+          setActiveViewTab={setActiveViewTab}
+          opsSubView={opsSubView}
+          setOpsSubView={setOpsSubView}
+          watchMode={watchMode}
+          setWatchMode={setWatchMode}
+          onShowMonteCarloConfig={() => setShowMonteCarloConfigPanel(true)}
+          onOpenScenarioCompare={() => setIsScenarioCompareOpen(true)}
+          onOpenE2eRunner={() => setIsE2eRunnerOpen(true)}
+          onOpenEdiExporter={() => {
+            setEdiShipment(null);
+            setIsEdiExporterOpen(true);
+          }}
+        />
 
         <div className="p-5 space-y-4 flex-1">
-          {activeViewTab !== 'decision' && (
-            <div className="p-3 bg-indigo-50/70 rounded-lg border border-indigo-200/80 flex items-center justify-between shadow-2xs">
+          {activeViewTab !== 'quotes' && (
+            <div className="p-3 bg-indigo-50/70 dark:bg-indigo-950/40 rounded-lg border border-indigo-200/80 dark:border-indigo-900/70 flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
-                <Cpu className="w-4 h-4 text-indigo-600 shrink-0" />
+                <DollarSign className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-indigo-950 block truncate">
-                    DMN Decision Matrix
+                  <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200 block truncate">
+                    Freight Quote Builder & Rate Cards
                   </span>
-                  <span className="text-[10px] text-indigo-700 block truncate">
-                    Test live FEEL rule outcomes
+                  <span className="text-[10px] text-indigo-700 dark:text-indigo-300 block truncate">
+                    Multi-carrier FX, Dossier ZIP, Customers &amp; D&amp;D
                   </span>
                 </div>
               </div>
               <button
-                id="sidebar-open-dmn-evaluator-btn"
                 type="button"
-                onClick={() => setActiveViewTab('decision')}
-                className="px-2.5 py-1 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded shadow-2xs transition-colors shrink-0 ml-2 cursor-pointer"
+                onClick={() => setActiveViewTab('quotes')}
+                className="px-2.5 py-1 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded transition-colors shrink-0 ml-2 cursor-pointer"
               >
-                Evaluate
+                Quote
               </button>
             </div>
           )}
 
-          {activeViewTab !== 'montecarlo' && (
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+          {activeViewTab !== 'ops' && (
+            <div className="p-3 bg-teal-50/70 dark:bg-teal-950/40 rounded-lg border border-teal-200/80 dark:border-teal-900/70 flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
-                <TrendingUp className="w-4 h-4 text-blue-600 shrink-0" />
+                <Compass className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                 <div className="min-w-0">
-                  <span className="text-xs font-semibold text-slate-900 block truncate">
-                    FCL Bottleneck Monte Carlo
+                  <span className="text-xs font-bold text-teal-950 dark:text-teal-200 block truncate">
+                    Shipments, Playbooks &amp; Load Plan
                   </span>
-                  <span className="text-[11px] text-slate-500 block truncate tabular-nums">
-                    {fclMonteCarloConfig.bottlenecks.filter((b) => b.enabled).length} factors ·{' '}
-                    {fclMonteCarloConfig.iterations.toLocaleString()} runs
+                  <span className="text-[10px] text-teal-700 dark:text-teal-300 block truncate">
+                    SQLite bookings, Suez/Panama &amp; stowage sync
                   </span>
                 </div>
               </div>
               <button
-                id="sidebar-open-mc-bottlenecks-btn"
+                id="sidebar-open-ops-btn"
                 type="button"
-                onClick={() => {
-                  setActiveViewTab('montecarlo');
-                  setShowMonteCarloConfigPanel(true);
-                }}
-                className="px-2.5 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors shrink-0 ml-2 cursor-pointer"
+                onClick={() => setActiveViewTab('ops')}
+                className="px-2.5 py-1 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded transition-colors shrink-0 ml-2 cursor-pointer"
               >
-                Configure
-              </button>
-            </div>
-          )}
-
-          {activeViewTab !== 'rates' && (
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <Ship className="w-4 h-4 text-blue-600 shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-slate-900 block truncate">
-                    FCL Landed Freight Rates
-                  </span>
-                  <span className="text-[11px] text-slate-500 block truncate tabular-nums">
-                    {lastLandedCostQuote
-                      ? `${formatUsd(lastLandedCostQuote.totalLandedUsd)} · ${lastLandedCostQuote.containerCount}×${lastLandedCostQuote.containerSize}`
-                      : 'Container size & BAF calculator'}
-                  </span>
-                </div>
-              </div>
-              <button
-                id="sidebar-open-fcl-rates-btn"
-                type="button"
-                onClick={() => setActiveViewTab('rates')}
-                className="px-2.5 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors shrink-0 ml-2 cursor-pointer"
-              >
-                Calculate
+                Open
               </button>
             </div>
           )}
@@ -1275,17 +1257,116 @@ export default function SimulationTab() {
         </div>
       </div>
 
-      <div className="flex-1 relative flex flex-col min-w-0 bg-white">
-        {activeViewTab === 'decision' ? (
-          <div className="flex-1 p-6 overflow-y-auto bg-gray-50/60 animate-fade-in">
-            <div className="max-w-6xl mx-auto space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
+      <div className="flex-1 relative flex flex-col min-w-0 bg-white dark:bg-slate-950">
+        {activeViewTab === 'runner' ? (
+          <FormDmnBpmnRunner
+            onBackToProcess={() => setActiveViewTab('single')}
+            onApplyDecisionToSimulation={(payload) => {
+              if (payload.polCode) {
+                const matchOrigin = ['Shanghai (CNSHA)', 'Shenzhen (CNSZX)', 'Singapore (SGSIN)'].find((o) =>
+                  o.includes(payload.polCode!)
+                );
+                if (matchOrigin) setOrigin(matchOrigin);
+              }
+              if (payload.podCode) {
+                const matchDest = ['Rotterdam (NLRTM)', 'Los Angeles (USLAX)', 'Hamburg (DEHAM)'].find((d) =>
+                  d.includes(payload.podCode!)
+                );
+                if (matchDest) setDestination(matchDest);
+              }
+              if (payload.totalLandedUsd) {
+                setLastLandedCostQuote({
+                  totalLandedUsd: payload.totalLandedUsd,
+                  costPerTeuUsd: payload.totalLandedUsd / 2,
+                  containerSize: payload.containerType || '40HC',
+                  containerCount: 1,
+                });
+              }
+            }}
+          />
+        ) : null}
+
+        {activeViewTab === 'quotes' ? (
+          <div className="flex-1 p-6 overflow-y-auto bg-slate-50/70 dark:bg-gray-950 animate-fade-in">
+            <div className="max-w-6xl mx-auto">
+              <FreightQuoteBuilderPanel
+                onNavigateToShipments={() => {
+                  setOpsSubView('shipments');
+                  setActiveViewTab('ops');
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {activeViewTab === 'ops' ? (
+          <div className="flex-1 p-3 sm:p-6 overflow-y-auto bg-slate-50/70 dark:bg-slate-950 animate-fade-in">
+            <div className="max-w-6xl mx-auto space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                    <Cpu className="w-5 h-5 text-indigo-600" />
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Compass className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <span>Freight Operations Hub</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Bookings, RFQ tenders, sailing schedules, CFS cutoffs, claims, playbooks, D&amp;D, HS duties, routing, and stowage.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-md text-xs font-semibold overflow-x-auto max-w-full">
+                  {OPS_SUB_VIEW_ITEMS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setOpsSubView(item.id)}
+                      className={`px-3 py-1.5 rounded whitespace-nowrap transition-colors cursor-pointer ${
+                        opsSubView === item.id
+                          ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {opsSubView === 'shipments' && (
+                <ActiveShipmentsPipelinePanel
+                  onExportEdi={(shipment) => {
+                    setEdiShipment(shipment);
+                    setIsEdiExporterOpen(true);
+                  }}
+                />
+              )}
+              {opsSubView === 'rfq' && <RfqTenderBidMatrixPanel />}
+              {opsSubView === 'schedule' && <VesselScheduleCalendarPanel />}
+              {opsSubView === 'cfs' && <CfsConsolidationSchedulerPanel />}
+              {opsSubView === 'claims' && <FreightExceptionsClaimsPanel />}
+              {opsSubView === 'playbooks' && (
+                <DisruptionPlaybooksPanel
+                  onAppliedToQuote={() => {
+                    // user can jump directly to Quotes to review synced buffer & surcharge
+                  }}
+                />
+              )}
+              {opsSubView === 'calculators' && <FreightOpsCalculatorsPanel />}
+              {opsSubView === 'hs_customs' && <CustomsHsCodeEstimatorPanel />}
+              {opsSubView === 'route' && <MaritimeRouteMap />}
+              {opsSubView === 'load' && <ContainerLoadPlanner />}
+            </div>
+          </div>
+        ) : null}
+
+        {activeViewTab === 'decision' ? (
+          <div className="flex-1 p-6 overflow-y-auto bg-gray-50/60 dark:bg-slate-950 animate-fade-in">
+            <div className="max-w-6xl mx-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800 shadow-2xs">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                    <Cpu className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                     <span>DMN Decision Table Evaluator</span>
                   </h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
                     Live FEEL decision execution powered by your modeled DMN tables. Input business variables to observe real-time rule outcomes and forward results to the process simulation.
                   </p>
                 </div>
@@ -1293,9 +1374,9 @@ export default function SimulationTab() {
                   id="return-to-process-simulation-btn"
                   type="button"
                   onClick={() => setActiveViewTab('single')}
-                  className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Activity className="w-3.5 h-3.5 text-blue-600" />
+                  <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>Back to Process View</span>
                 </button>
               </div>
@@ -1325,15 +1406,15 @@ export default function SimulationTab() {
         ) : null}
 
         {activeViewTab === 'rates' ? (
-          <div className="flex-1 p-6 overflow-y-auto bg-slate-50/70 animate-fade-in">
+          <div className="flex-1 p-6 overflow-y-auto bg-slate-50/70 dark:bg-slate-950 animate-fade-in">
             <div className="max-w-6xl mx-auto space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                    <Ship className="w-5 h-5 text-blue-600" />
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Ship className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                     <span>FCL Ocean Landed Cost Modeling</span>
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Compute all-in ocean freight costs using live DMN carrier base rates, container size multipliers, VLSFO bunker adjustments, and port charges.
                   </p>
                 </div>
@@ -1341,18 +1422,18 @@ export default function SimulationTab() {
                   <button
                     type="button"
                     onClick={() => setActiveViewTab('decision')}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Cpu className="w-3.5 h-3.5 text-indigo-600" />
+                    <Cpu className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Open DMN Table</span>
                   </button>
                   <button
                     id="rates-return-to-process-btn"
                     type="button"
                     onClick={() => setActiveViewTab('single')}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Activity className="w-3.5 h-3.5 text-blue-600" />
+                    <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     <span>Back to Process View</span>
                   </button>
                 </div>
@@ -1393,6 +1474,9 @@ export default function SimulationTab() {
         {/* BPMN Container - preserved to retain viewer instance & zoom */}
         <div
           className={`w-full h-full flex flex-col ${
+            activeViewTab === 'runner' ||
+            activeViewTab === 'quotes' ||
+            activeViewTab === 'ops' ||
             activeViewTab === 'decision' ||
             activeViewTab === 'rates' ||
             (activeViewTab === 'montecarlo' && showMonteCarloConfigPanel)
@@ -1401,44 +1485,44 @@ export default function SimulationTab() {
           }`}
         >
           {/* Performance Dashboard Overlay */}
-          <div className="absolute top-4 right-4 z-50 bg-white/90 backdrop-blur border border-gray-200 shadow-sm rounded-lg p-3 w-56 animate-fade-in pointer-events-none">
-            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-              <Cpu className="w-4 h-4 text-blue-600" />
-              <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">Engine Metrics</span>
+          <div className="absolute top-4 right-4 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur border border-gray-200 dark:border-slate-700 shadow-sm rounded-lg p-3 w-56 animate-fade-in pointer-events-none">
+            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
+              <Cpu className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span className="text-xs font-bold text-gray-800 dark:text-slate-100 uppercase tracking-wider">Engine Metrics</span>
             </div>
-            <div className="space-y-3 text-xs font-medium text-gray-600">
+            <div className="space-y-3 text-xs font-medium text-gray-600 dark:text-slate-400">
               <div className="flex justify-between items-center">
                 <span className="flex items-center gap-1.5"><Gauge className="w-3.5 h-3.5 text-green-500" /> FPS</span>
-                <span className="text-gray-900 font-bold">{metrics.fps}</span>
+                <span className="text-gray-900 dark:text-slate-100 font-bold tabular-nums">{metrics.fps}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-yellow-500" /> Latency</span>
-                <span className="text-gray-900 font-bold">{metrics.latency}ms</span>
+                <span className="text-gray-900 dark:text-slate-100 font-bold tabular-nums">{metrics.latency}ms</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-purple-500" /> Memory</span>
-                <span className="text-gray-900 font-bold">{metrics.memory > 0 ? `${metrics.memory} MB` : 'N/A'}</span>
+                <span className="text-gray-900 dark:text-slate-100 font-bold tabular-nums">{metrics.memory > 0 ? `${metrics.memory} MB` : 'N/A'}</span>
               </div>
             </div>
-            <div className="mt-3 pt-3 border-t border-gray-100 space-y-2 pointer-events-auto">
+            <div className="mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 space-y-2 pointer-events-auto">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                  <BarChart2 className="w-3.5 h-3.5 text-indigo-500" /> Heatmap
+                <span className="text-xs font-bold text-gray-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <BarChart2 className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" /> Heatmap
                 </span>
                 <button 
                   onClick={() => setShowHeatmap(!showHeatmap)}
-                  className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${showHeatmap ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  className={`px-2 py-1 rounded text-[10px] font-bold transition-colors cursor-pointer ${showHeatmap ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'}`}
                 >
                   {showHeatmap ? 'ON' : 'OFF'}
                 </button>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-blue-600" /> Model KPIs
+                <span className="text-xs font-bold text-gray-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Model KPIs
                 </span>
                 <button 
                   onClick={() => setShowKpiOverlay(!showKpiOverlay)}
-                  className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${showKpiOverlay ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  className={`px-2 py-1 rounded text-[10px] font-bold transition-colors cursor-pointer ${showKpiOverlay ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'}`}
                 >
                   {showKpiOverlay ? 'ON' : 'OFF'}
                 </button>
@@ -1471,6 +1555,20 @@ export default function SimulationTab() {
           />
         </div>
       </div>
+
+      <QuoteScenarioComparisonModal
+        isOpen={isScenarioCompareOpen}
+        onClose={() => setIsScenarioCompareOpen(false)}
+      />
+      <EndToEndScenarioRunnerModal
+        isOpen={isE2eRunnerOpen}
+        onClose={() => setIsE2eRunnerOpen(false)}
+      />
+      <EdiXmlExporterModal
+        isOpen={isEdiExporterOpen}
+        onClose={() => setIsEdiExporterOpen(false)}
+        initialShipment={ediShipment}
+      />
     </div>
   );
 }

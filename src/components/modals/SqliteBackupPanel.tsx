@@ -21,6 +21,11 @@ import {
 } from '../../lib/sqlitePersistence';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { formatUploadBytes } from '../../lib/uploadSanitizer';
+import {
+  exportLocalStorageBackup,
+  getLocalStorageUsageSummary,
+  importLocalStorageBackup,
+} from '../../lib/localStorageRegistry';
 
 const PRESET_QUERIES: Array<{ id: string; label: string; sql: string }> = [
   {
@@ -37,6 +42,16 @@ const PRESET_QUERIES: Array<{ id: string; label: string; sql: string }> = [
     id: 'quotes',
     label: 'FCL Quotes',
     sql: `SELECT carrier_name, origin_port, destination_port, container_size, incoterm, total_landed_usd, cost_per_teu_usd, transit_days\nFROM fcl_quotes\nORDER BY cost_per_teu_usd ASC;`,
+  },
+  {
+    id: 'freight_quotes',
+    label: 'Customer Quotes',
+    sql: `SELECT quote_ref, customer_name, trade_lane, equipment_type, selected_carrier, sell_total_usd, margin_pct, validity_date\nFROM freight_quotes\nORDER BY created_at DESC\nLIMIT 25;`,
+  },
+  {
+    id: 'active_shipments',
+    label: 'Active Shipments',
+    sql: `SELECT booking_ref, customer_name, carrier, trade_lane, current_stage, status, etd, eta, demurrage_risk_usd\nFROM active_shipments\nORDER BY updated_at DESC\nLIMIT 25;`,
   },
   {
     id: 'audit',
@@ -78,6 +93,54 @@ export default function SqliteBackupPanel() {
   const [queryResult, setQueryResult] = useState<SqliteQueryResult | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const localSettingsInputRef = useRef<HTMLInputElement>(null);
+  const [localStorageSummary, setLocalStorageSummary] = useState(() => getLocalStorageUsageSummary());
+
+  const handleExportLocalSettings = () => {
+    try {
+      const payload = exportLocalStorageBackup();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `seaflow-local-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setLocalStorageSummary(getLocalStorageUsageSummary());
+      setNotice({
+        kind: 'success',
+        message: `Exported ${Object.keys(payload.entries).length} local preference & cache entries.`,
+      });
+    } catch (err) {
+      setNotice({
+        kind: 'error',
+        message: err instanceof Error ? err.message : 'Failed to export local settings.',
+      });
+    }
+  };
+
+  const handleImportLocalSettings = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const { restoredCount, skippedCount } = importLocalStorageBackup(parsed);
+      setLocalStorageSummary(getLocalStorageUsageSummary());
+      setNotice({
+        kind: 'success',
+        message: `Restored ${restoredCount} local entries${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}. Refresh to apply all preferences.`,
+      });
+    } catch (err) {
+      setNotice({
+        kind: 'error',
+        message: err instanceof Error ? err.message : 'Invalid local settings backup file.',
+      });
+    }
+  };
 
   const refreshStats = useCallback(
     async (autoSyncIfEmpty = false) => {
@@ -211,6 +274,8 @@ export default function SqliteBackupPanel() {
     ? [
         { label: 'Model Versions', count: stats.tables.model_versions },
         { label: 'Simulation Runs', count: stats.tables.simulation_runs },
+        { label: 'Customer Quotes', count: stats.tables.freight_quotes || 0 },
+        { label: 'Active Shipments', count: stats.tables.active_shipments || 0 },
         { label: 'FCL Quotes', count: stats.tables.fcl_quotes },
         { label: 'Templates', count: stats.tables.templates },
         { label: 'Resources', count: stats.tables.logistics_resources },
@@ -572,6 +637,42 @@ export default function SqliteBackupPanel() {
           )}
         </div>
       )}
+
+      {/* Centralized Local Settings & Draft Backup */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50">
+        <div className="text-[11px] text-gray-600 dark:text-gray-300">
+          <span className="font-semibold">Local Settings &amp; Drafts</span>{' '}
+          <span className="text-gray-500 dark:text-gray-400">
+            ({localStorageSummary.presentKeys}/{localStorageSummary.totalRegisteredKeys} keys ·{' '}
+            {formatUploadBytes(localStorageSummary.totalBytes)})
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={localSettingsInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => void handleImportLocalSettings(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleExportLocalSettings}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-gray-900 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer"
+          >
+            <Download className="w-3 h-3" />
+            <span>Export JSON</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => localSettingsInputRef.current?.click()}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          >
+            <Upload className="w-3 h-3" />
+            <span>Restore JSON</span>
+          </button>
+        </div>
+      </div>
 
       {/* Footer Meta & Reset Control */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 text-[10px] text-gray-500 dark:text-gray-400">

@@ -12,22 +12,43 @@ export interface SafeViewbox {
   scale?: number;
 }
 
+export interface ViewboxCandidate {
+  x?: unknown;
+  y?: unknown;
+  width?: unknown;
+  height?: unknown;
+  scale?: unknown;
+  outer?: { width?: unknown; height?: unknown } | null;
+}
+
+export interface DiagramCanvasLike {
+  _container?: HTMLElement | null;
+  viewbox?: (vb?: SafeViewbox) => ViewboxCandidate | undefined;
+  resized?: () => void;
+  zoom?: (scale?: number | 'fit-viewport', center?: string | { x: number; y: number }) => number;
+  scroll?: (delta: { dx: number; dy: number }) => void;
+}
+
 export interface ViewportLike {
   zoom?: number;
   scroll?: { x: number; y: number };
-  viewbox?: any;
+  viewbox?: ViewboxCandidate;
 }
 
 /**
  * Validates and strips a diagram-js viewbox to finite numeric bounds with positive dimensions.
  * Rejects viewboxes captured from 0x0 / hidden containers (outer width/height <= 0) or non-finite values.
  */
-export function sanitizeViewbox(vb: any): SafeViewbox | undefined {
+export function sanitizeViewbox(vb: unknown): SafeViewbox | undefined {
   if (!vb || typeof vb !== 'object') return undefined;
 
-  const { x, y, width, height, scale, outer } = vb;
+  const { x, y, width, height, scale, outer } = vb as ViewboxCandidate;
 
   if (
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    typeof width !== 'number' ||
+    typeof height !== 'number' ||
     !Number.isFinite(x) ||
     !Number.isFinite(y) ||
     !Number.isFinite(width) ||
@@ -40,6 +61,8 @@ export function sanitizeViewbox(vb: any): SafeViewbox | undefined {
 
   if (outer && typeof outer === 'object') {
     if (
+      typeof outer.width !== 'number' ||
+      typeof outer.height !== 'number' ||
       !Number.isFinite(outer.width) ||
       !Number.isFinite(outer.height) ||
       outer.width <= 0 ||
@@ -49,7 +72,7 @@ export function sanitizeViewbox(vb: any): SafeViewbox | undefined {
     }
   }
 
-  if (scale !== undefined && (!Number.isFinite(scale) || scale <= 0)) {
+  if (scale !== undefined && (typeof scale !== 'number' || !Number.isFinite(scale) || scale <= 0)) {
     return undefined;
   }
 
@@ -86,10 +109,10 @@ export function sanitizeScroll(
  * Checks whether a diagram-js canvas container is currently laid out with positive dimensions.
  * Calling canvas.viewbox() or canvas.zoom() when the container is 0x0 causes division-by-zero NaN/Infinity.
  */
-export function isCanvasContainerVisible(canvas: any): boolean {
+export function isCanvasContainerVisible(canvas: DiagramCanvasLike | null | undefined): boolean {
   if (!canvas) return false;
   try {
-    const container: HTMLElement | undefined = canvas._container;
+    const container: HTMLElement | null | undefined = canvas._container;
     if (container) {
       const rect = container.getBoundingClientRect();
       if (!Number.isFinite(rect.width) || !Number.isFinite(rect.height) || rect.width <= 0 || rect.height <= 0) {
@@ -102,6 +125,8 @@ export function isCanvasContainerVisible(canvas: any): boolean {
       const outer = current?.outer;
       return Boolean(
         outer &&
+        typeof outer.width === 'number' &&
+        typeof outer.height === 'number' &&
         Number.isFinite(outer.width) &&
         Number.isFinite(outer.height) &&
         outer.width > 0 &&
@@ -119,7 +144,7 @@ export function isCanvasContainerVisible(canvas: any): boolean {
  * Guards against hidden/zero-size containers and corrupted non-finite viewport coordinates.
  */
 export function safeApplyCanvasViewport(
-  canvas: any,
+  canvas: DiagramCanvasLike | null | undefined,
   viewport?: ViewportLike | null,
   options?: { fallbackFit?: boolean; callResized?: boolean }
 ): boolean {

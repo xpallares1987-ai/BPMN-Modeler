@@ -115,16 +115,16 @@ export default function BottleneckTimelineChart({ events, onSelectTask }: Bottle
   }, [events]);
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm animate-fade-in relative">
+    <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 p-4 shadow-sm animate-fade-in relative">
       <div className="flex justify-between items-center mb-1">
-        <span className="text-xs font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
+        <span className="text-xs font-semibold text-gray-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-red-500" /> Bottleneck Occurrence Timeline & Probability Distribution (D3)
         </span>
-        <span className="text-[10px] text-gray-500 flex items-center gap-1">
+        <span className="text-[10px] text-gray-500 dark:text-slate-400 flex items-center gap-1">
           <Clock className="w-3 h-3" /> Simulated Time (Days)
         </span>
       </div>
-      <div className="text-[10px] text-gray-500 mb-2">Hover over bottleneck intervals to inspect exact probability distributions and trigger triggers.</div>
+      <div className="text-[10px] text-gray-500 dark:text-slate-400 mb-2">Hover over bottleneck intervals to inspect exact probability distributions and trigger triggers.</div>
       
       <div className="w-full overflow-x-auto relative">
         <svg ref={svgRef} className="w-full h-[180px] min-w-[400px]" />

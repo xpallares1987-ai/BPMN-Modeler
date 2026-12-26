@@ -168,21 +168,22 @@ function initializeWorkspaceStore(): WorkspaceStore {
     if (current === cachedRawState && cachedPatchedState) {
       return cachedPatchedState;
     }
-    cachedRawState = current;
-    cachedPatchedState = {
+    const patched: WorkspaceState = {
       ...initialState,
       ...current,
       ...canonicalActions,
       setUnsavedChanges: boundSetUnsavedChanges,
     };
-    return cachedPatchedState;
+    cachedRawState = current;
+    cachedPatchedState = patched;
+    return patched;
   };
 
   return Object.assign(baseWorkspaceStore, {
     setUnsavedChanges: (tab: ModelType, dirty: boolean) => {
       baseWorkspaceStore.getState().setUnsavedChanges(tab, dirty);
     },
-  });
+  }) as WorkspaceStore;
 }
 
 export const useWorkspaceStore: WorkspaceStore = initializeWorkspaceStore();

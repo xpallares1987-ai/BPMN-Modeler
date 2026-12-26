@@ -386,15 +386,16 @@ export function evaluateDmnDecisionTable(
     });
 
     // Compute outputs for this rule
-    const ruleOutputs: Record<string, any> = {};
+    const ruleOutputs: Record<string, string | number | boolean> = {};
     table.outputs.forEach((out, idx) => {
       const outText = rule.outputs[idx] ?? '';
-      let cleanVal: any = stripQuotes(outText);
+      const rawStripped = stripQuotes(outText);
+      let cleanVal: string | number | boolean = rawStripped;
       if (out.typeRef === 'number' || out.typeRef === 'integer' || out.typeRef === 'double') {
-        const parsed = parseFloat(cleanVal);
+        const parsed = parseFloat(rawStripped);
         if (!isNaN(parsed)) cleanVal = parsed;
       } else if (out.typeRef === 'boolean') {
-        cleanVal = cleanVal === 'true';
+        cleanVal = rawStripped === 'true';
       }
       ruleOutputs[out.label || out.name || out.id] = cleanVal;
     });

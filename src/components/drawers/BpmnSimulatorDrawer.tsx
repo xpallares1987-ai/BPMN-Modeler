@@ -200,8 +200,8 @@ export default function BpmnSimulatorDrawer({ isOpen, onClose, modeler }: BpmnSi
     worker.onmessage = (e) => {
       const data = e.data;
       
-      let capTask = null;
-      let leadTask = null;
+      let capTask: { id: string; name: string } | null = null;
+      let leadTask: { id: string; name: string } | null = null;
       let minCap = Infinity;
       let maxLead = 0;
 
@@ -232,8 +232,8 @@ export default function BpmnSimulatorDrawer({ isOpen, onClose, modeler }: BpmnSi
           minTime: parseFloat(data.minTime.toFixed(1)),
           maxTime: parseFloat(data.maxTime.toFixed(1)),
           totalCost: data.avgCost,
-          bottleneckCapacity: capTask ? { name: capTask.name, limit: minCap } : null,
-          bottleneckTime: leadTask ? { name: leadTask.name, time: maxLead } : null,
+          bottleneckCapacity: capTask !== null ? { name: (capTask as { name: string }).name, limit: minCap } : null,
+          bottleneckTime: leadTask !== null ? { name: (leadTask as { name: string }).name, time: maxLead } : null,
           nodeFrequencies: freqs
       });
       setIsSimulating(false);

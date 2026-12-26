@@ -122,7 +122,7 @@ export default function IncotermsSyncModal({ isOpen, onClose, modeler }: Props) 
       const buyerPool = elementRegistry.get('Participant_Buyer');
 
       let currentX = 250;
-      let lastElement = null;
+      let lastElement: unknown = null;
 
       // Start Event (Seller)
       const startEvent = elementFactory.createShape({ type: 'bpmn:StartEvent' });

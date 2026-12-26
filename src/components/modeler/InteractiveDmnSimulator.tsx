@@ -10,9 +10,11 @@ interface Props {
 export default function InteractiveDmnSimulator({ isOpen, onClose, modeler }: Props) {
   const [weight, setWeight] = useState<number>(500);
   const [priority, setPriority] = useState<string>('Standard');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const executeDmn = async () => {
     if (!modeler) return;
+    setErrorMessage(null);
     
     // Simple mock DMN evaluation based on the prompt
     let route = 'Ocean Freight';
@@ -111,8 +113,8 @@ export default function InteractiveDmnSimulator({ isOpen, onClose, modeler }: Pr
       const modeling = modeler.get('modeling');
       const elementRegistry = modeler.get('elementRegistry');
       
-      const elementsToColor = [];
-      const elementsToGray = [];
+      const elementsToColor: string[] = [];
+      const elementsToGray: string[] = [];
 
       if (route === 'Air Freight') {
         elementsToColor.push('Task_Air', 'Flow_Air', 'Flow_AirEnd');
@@ -139,7 +141,7 @@ export default function InteractiveDmnSimulator({ isOpen, onClose, modeler }: Pr
       onClose();
     } catch(err) {
       console.error(err);
-      alert('Failed to generate interactive flow.');
+      setErrorMessage('Failed to generate interactive flow. Verify the active BPMN canvas is ready.');
     }
   };
 
@@ -164,6 +166,11 @@ export default function InteractiveDmnSimulator({ isOpen, onClose, modeler }: Pr
         </div>
 
         <div className="p-6">
+          {errorMessage && (
+            <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+              {errorMessage}
+            </div>
+          )}
           <p className="text-sm text-gray-600 mb-6">
             Input parameters below. The DMN Engine will evaluate the rules and programmatically alter the BPMN flow.
           </p>

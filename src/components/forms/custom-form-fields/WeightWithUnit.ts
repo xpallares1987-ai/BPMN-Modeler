@@ -1,5 +1,6 @@
 import { h } from 'preact';
 import { useState, useEffect, useCallback } from 'preact/hooks';
+import { createSecureToken } from '../../../lib/idUtils';
 
 // SVG Icon representing weight / scale with unit
 const WeightIconSvg = () => {
@@ -26,7 +27,7 @@ export function WeightWithUnitField(props: any) {
     value,
     onChange,
     field = {},
-    domId = `fjs-weight-${Math.random().toString(36).substring(2, 9)}`,
+    domId = `fjs-weight-${createSecureToken(7)}`,
     errors = []
   } = props;
 

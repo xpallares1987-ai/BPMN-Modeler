@@ -6,6 +6,7 @@ import {
   getCurrentTabShortId,
 } from '../../lib/workspaceCrossTabSync';
 import type { CoreWorkspaceSlice, SettingsSection, WorkspaceSliceCreator } from './types';
+import { createSecureId } from '../../lib/idUtils';
 
 export const createCoreWorkspaceSlice: WorkspaceSliceCreator<CoreWorkspaceSlice> = (set, get) => ({
   unsavedChanges: { bpmn: false, dmn: false, form: false },
@@ -229,7 +230,7 @@ export const createCoreWorkspaceSlice: WorkspaceSliceCreator<CoreWorkspaceSlice>
   comments: { bpmn: {}, dmn: {}, form: {} },
   addComment: (type, elementId, author, text) => {
     const newComment: Comment = {
-      id: Math.random().toString(36).substring(7),
+      id: createSecureId('cmt', 7),
       author,
       text,
       timestamp: Date.now(),

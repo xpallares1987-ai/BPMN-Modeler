@@ -25,6 +25,54 @@ import {
   sanitizeUploadedFormJson,
   sanitizeUploadedXml,
 } from './uploadSanitizer';
+import { createSecureId } from './idUtils';
+import { applyRelationalSchema } from './sqlite/schema';
+import type {
+  CustomerContractTier,
+  PersistedSqliteBlob,
+  RecordSimulationRunInput,
+  SaveFreightQuoteInput,
+  ShipmentStage,
+  ShipmentStatus,
+  SqliteBackupStats,
+  SqliteCustomerRow,
+  SqliteEquipmentType,
+  SqliteFreightQuoteRow,
+  SqliteImportSummary,
+  SqliteQueryResult,
+  SqliteShipmentRow,
+  SqliteSimulationRunDetail,
+  SqliteSimulationRunRow,
+  SqliteSyncSummary,
+  SqliteTableCounts,
+  UpsertCustomerInput,
+  UpsertShipmentInput,
+  WorkspaceStoreHydrationBridge,
+  WorkspaceStoreSnapshotInput,
+} from './sqlite/types';
+
+export type {
+  CustomerContractTier,
+  RecordSimulationRunInput,
+  SaveFreightQuoteInput,
+  ShipmentStage,
+  ShipmentStatus,
+  SqliteBackupStats,
+  SqliteCustomerRow,
+  SqliteEquipmentType,
+  SqliteFreightQuoteRow,
+  SqliteImportSummary,
+  SqliteQueryResult,
+  SqliteShipmentRow,
+  SqliteSimulationRunDetail,
+  SqliteSimulationRunRow,
+  SqliteSyncSummary,
+  SqliteTableCounts,
+  UpsertCustomerInput,
+  UpsertShipmentInput,
+  WorkspaceStoreHydrationBridge,
+  WorkspaceStoreSnapshotInput,
+};
 
 const ACTIVE_FCL_SNAPSHOT_KEY = 'seaflow-fcl-active-executive-snapshot-v1';
 
@@ -44,8 +92,8 @@ function writeStoredActiveFclSnapshot(snapshot: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(ACTIVE_FCL_SNAPSHOT_KEY, JSON.stringify(snapshot));
-  } catch {
-    // Ignore storage quota errors
+  } catch (err) {
+    console.warn('[sqlitePersistence] Failed to persist active FCL snapshot to localStorage:', err);
   }
 }
 
@@ -59,102 +107,6 @@ const SQLITE_HEADER_MAGIC = [
   0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66,
   0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00,
 ];
-
-interface PersistedSqliteBlob {
-  bytes: Uint8Array;
-  updatedAt: number;
-  schemaVersion: number;
-}
-
-export interface SqliteTableCounts {
-  model_versions: number;
-  templates: number;
-  simulation_runs: number;
-  fcl_quotes: number;
-  logistics_resources: number;
-  audit_events: number;
-}
-
-export interface SqliteSimulationRunRow {
-  id: string;
-  run_type: string;
-  created_at: number;
-  priority: string;
-  destination: string;
-  fcl_volume: number;
-  samples_count: number;
-  distribution_model: string;
-  sla_target_days: number;
-  mean_days: number;
-  p50_days: number;
-  p90_days: number;
-  p99_days: number;
-  risk_percentage: number;
-  on_time_percentage: number;
-  top_bottleneck: string;
-}
-
-export interface SqliteBackupStats {
-  initialized: boolean;
-  schemaVersion: number;
-  sizeBytes: number;
-  lastSyncedAt: number | null;
-  integrityOk: boolean;
-  tables: SqliteTableCounts;
-  recentSimulations: SqliteSimulationRunRow[];
-}
-
-export interface SqliteSyncSummary {
-  sizeBytes: number;
-  syncedAt: number;
-  tables: SqliteTableCounts;
-}
-
-export interface SqliteImportSummary {
-  fileName: string;
-  sizeBytes: number;
-  restoredVersions: number;
-  restoredTemplates: number;
-  restoredResources: number;
-  restoredQuotes: number;
-  simulationRunsAvailable: number;
-  warnings: string[];
-}
-
-export interface SqliteQueryResult {
-  columns: string[];
-  rows: Array<Array<string | number | null>>;
-  rowCount: number;
-  truncated: boolean;
-  durationMs: number;
-}
-
-export interface RecordSimulationRunInput {
-  runType: 'monte_carlo_fcl' | 'discrete_supply_chain' | 'sensitivity';
-  priority: string;
-  destination: string;
-  fclVolume: number;
-  result: FclMonteCarloResult;
-  config?: FclMonteCarloConfig;
-}
-
-export interface WorkspaceStoreSnapshotInput {
-  bpmnVersions?: VersionSnapshot[];
-  dmnVersions?: VersionSnapshot[];
-  formVersions?: VersionSnapshot[];
-  templates?: Template[];
-  logisticsResources?: LogisticsResource[];
-  modelMetadata?: Record<string, any>;
-  diagramTags?: Record<string, string[]>;
-  lastModified?: Record<string, string>;
-}
-
-export interface WorkspaceStoreHydrationBridge {
-  getState: () => WorkspaceStoreSnapshotInput & {
-    queueTemplateLoad?: (tab: ModelType, data: string, name?: string) => void;
-  };
-  setState: (patch: Record<string, any>) => void;
-}
 
 let registeredStoreBridge: WorkspaceStoreHydrationBridge | null = null;
 
@@ -193,113 +145,50 @@ async function loadSqlJsEngine(): Promise<SqlJsStatic> {
   return sqlJsPromise;
 }
 
-function applyRelationalSchema(database: Database): void {
-  database.run(`
-    PRAGMA foreign_keys = ON;
+// Schema DDL & idempotent migrations extracted to ./sqlite/schema.ts
 
-    CREATE TABLE IF NOT EXISTS workspace_meta (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
+function normalizeEquipmentType(raw: string | null | undefined, fclVolume: number, priority: string): SqliteEquipmentType {
+  const upper = `${raw || ''} ${priority || ''}`.toUpperCase();
+  if (upper.includes('LCL')) return 'LCL';
+  if (upper.includes('20DC') || upper.includes("20'DC") || upper.includes('20FT')) return '20DC';
+  if (upper.includes('40DC') || upper.includes("40'DC")) return '40DC';
+  if (upper.includes('40HC') || upper.includes("40'HC") || upper.includes('45HC')) return '40HC';
+  if (fclVolume <= 1) return 'LCL';
+  if (fclVolume <= 6) return '20DC';
+  return '40HC';
+}
 
-    CREATE TABLE IF NOT EXISTS model_versions (
-      id TEXT PRIMARY KEY,
-      model_type TEXT NOT NULL,
-      version_label TEXT,
-      author TEXT,
-      description TEXT,
-      tag TEXT,
-      is_pinned INTEGER NOT NULL DEFAULT 0,
-      timestamp INTEGER NOT NULL,
-      payload_text TEXT NOT NULL,
-      payload_bytes INTEGER NOT NULL DEFAULT 0
-    );
+function inferCarrierName(rawCarrier: string | null | undefined, destination: string, topBottleneck: string): string {
+  const explicit = (rawCarrier || '').trim();
+  if (explicit) return explicit.replace(/\s*\(Fallback\)\s*/i, '').trim();
 
-    CREATE INDEX IF NOT EXISTS idx_model_versions_type_time
-      ON model_versions (model_type, timestamp DESC);
+  const corpus = `${destination || ''} ${topBottleneck || ''}`;
+  const knownCarriers = ['Maersk', 'MSC', 'CMA CGM', 'Hapag-Lloyd', 'COSCO', 'ONE', 'Evergreen'];
+  for (const c of knownCarriers) {
+    if (corpus.toLowerCase().includes(c.toLowerCase())) return c;
+  }
 
-    CREATE TABLE IF NOT EXISTS templates (
-      id TEXT PRIMARY KEY,
-      model_type TEXT NOT NULL,
-      name TEXT NOT NULL,
-      description TEXT,
-      author TEXT,
-      version TEXT,
-      is_published INTEGER NOT NULL DEFAULT 0,
-      created_at INTEGER NOT NULL,
-      payload_text TEXT NOT NULL,
-      svg_preview TEXT
-    );
+  const parenMatch = destination.match(/\(([^)]+)\)\s*$/);
+  if (parenMatch && !/^[A-Z]{5}$/.test(parenMatch[1].trim())) {
+    return parenMatch[1].replace(/\s*\(Fallback\)\s*/i, '').trim();
+  }
+  return 'Maersk';
+}
 
-    CREATE INDEX IF NOT EXISTS idx_templates_type
-      ON templates (model_type, created_at DESC);
+function inferTradeLane(rawLane: string | null | undefined, destination: string): string {
+  const explicit = (rawLane || '').trim();
+  if (explicit) return explicit;
 
-    CREATE TABLE IF NOT EXISTS simulation_runs (
-      id TEXT PRIMARY KEY,
-      run_type TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      priority TEXT,
-      destination TEXT,
-      fcl_volume INTEGER,
-      samples_count INTEGER,
-      distribution_model TEXT,
-      sla_target_days REAL,
-      mean_days REAL,
-      p50_days REAL,
-      p90_days REAL,
-      p99_days REAL,
-      risk_percentage REAL,
-      on_time_percentage REAL,
-      top_bottleneck TEXT,
-      config_json TEXT,
-      result_json TEXT
-    );
+  const arrowMatch = destination.match(/([A-Z]{5})\s*(?:→|->)\s*([A-Z]{5})/);
+  if (arrowMatch) return `${arrowMatch[1]} → ${arrowMatch[2]}`;
 
-    CREATE INDEX IF NOT EXISTS idx_simulation_runs_created
-      ON simulation_runs (created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS fcl_quotes (
-      id TEXT PRIMARY KEY,
-      label TEXT,
-      carrier_name TEXT,
-      origin_port TEXT,
-      destination_port TEXT,
-      container_size TEXT,
-      container_count INTEGER,
-      transit_days INTEGER,
-      incoterm TEXT,
-      total_landed_usd REAL,
-      cost_per_teu_usd REAL,
-      cii_rating TEXT,
-      created_at INTEGER NOT NULL,
-      quote_json TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_fcl_quotes_cost
-      ON fcl_quotes (cost_per_teu_usd ASC);
-
-    CREATE TABLE IF NOT EXISTS logistics_resources (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      role TEXT,
-      cost_per_hour REAL,
-      capacity INTEGER,
-      availability TEXT,
-      payload_json TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS audit_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      event_type TEXT NOT NULL,
-      summary TEXT NOT NULL,
-      details_json TEXT,
-      created_at INTEGER NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_audit_events_created
-      ON audit_events (created_at DESC);
-  `);
+  const d = (destination || '').toUpperCase();
+  if (d.includes('NLRTM') || d.includes('ROTTERDAM')) return 'CNSHA → NLRTM';
+  if (d.includes('ESBCN') || d.includes('BARCELONA')) return 'CNSHA → ESBCN';
+  if (d.includes('DEHAM') || d.includes('HAMBURG')) return 'SGSIN → DEHAM';
+  if (d.includes('USLAX') || d.includes('LOS ANGELES')) return 'CNSHA → USLAX';
+  if (d.includes('USNYC') || d.includes('NEW YORK')) return 'CNSZX → USNYC';
+  return 'CNSHA → NLRTM';
 }
 
 function hasValidSqliteHeader(bytes: Uint8Array): boolean {
@@ -383,6 +272,9 @@ function collectTableCounts(database: Database): SqliteTableCounts {
     templates: queryScalarInt(database, 'SELECT COUNT(*) FROM templates;'),
     simulation_runs: queryScalarInt(database, 'SELECT COUNT(*) FROM simulation_runs;'),
     fcl_quotes: queryScalarInt(database, 'SELECT COUNT(*) FROM fcl_quotes;'),
+    freight_quotes: queryScalarInt(database, 'SELECT COUNT(*) FROM freight_quotes;'),
+    active_shipments: queryScalarInt(database, 'SELECT COUNT(*) FROM active_shipments;'),
+    customers: queryScalarInt(database, 'SELECT COUNT(*) FROM customers;'),
     logistics_resources: queryScalarInt(database, 'SELECT COUNT(*) FROM logistics_resources;'),
     audit_events: queryScalarInt(database, 'SELECT COUNT(*) FROM audit_events;'),
   };
@@ -394,7 +286,8 @@ function fetchRecentSimulationRows(database: Database, limit = 12): SqliteSimula
     SELECT
       id, run_type, created_at, priority, destination, fcl_volume,
       samples_count, distribution_model, sla_target_days, mean_days,
-      p50_days, p90_days, p99_days, risk_percentage, on_time_percentage, top_bottleneck
+      p50_days, p90_days, p99_days, risk_percentage, on_time_percentage,
+      top_bottleneck, carrier, trade_lane, equipment_type
     FROM simulation_runs
     ORDER BY created_at DESC
     LIMIT ?;
@@ -403,13 +296,17 @@ function fetchRecentSimulationRows(database: Database, limit = 12): SqliteSimula
     stmt.bind([limit]);
     while (stmt.step()) {
       const r = stmt.getAsObject();
+      const destination = String(r.destination ?? '');
+      const priority = String(r.priority ?? '');
+      const fclVolume = Number(r.fcl_volume ?? 0);
+      const topBottleneck = String(r.top_bottleneck ?? '');
       rows.push({
         id: String(r.id ?? ''),
         run_type: String(r.run_type ?? 'monte_carlo_fcl'),
         created_at: Number(r.created_at ?? 0),
-        priority: String(r.priority ?? ''),
-        destination: String(r.destination ?? ''),
-        fcl_volume: Number(r.fcl_volume ?? 0),
+        priority,
+        destination,
+        fcl_volume: fclVolume,
         samples_count: Number(r.samples_count ?? 0),
         distribution_model: String(r.distribution_model ?? ''),
         sla_target_days: Number(r.sla_target_days ?? 0),
@@ -419,7 +316,14 @@ function fetchRecentSimulationRows(database: Database, limit = 12): SqliteSimula
         p99_days: Number(r.p99_days ?? 0),
         risk_percentage: Number(r.risk_percentage ?? 0),
         on_time_percentage: Number(r.on_time_percentage ?? 0),
-        top_bottleneck: String(r.top_bottleneck ?? ''),
+        top_bottleneck: topBottleneck,
+        carrier: inferCarrierName(typeof r.carrier === 'string' ? r.carrier : null, destination, topBottleneck),
+        trade_lane: inferTradeLane(typeof r.trade_lane === 'string' ? r.trade_lane : null, destination),
+        equipment_type: normalizeEquipmentType(
+          typeof r.equipment_type === 'string' ? r.equipment_type : null,
+          fclVolume,
+          `${priority} ${topBottleneck}`
+        ),
       });
     }
   } finally {
@@ -643,13 +547,21 @@ export async function recordSimulationRunToSqlite(
 ): Promise<{ id: string; sizeBytes: number }> {
   return withSqliteLock(async () => {
     const database = await ensureDatabase();
-    const id = `sim-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const id = createSecureId('sim', 8);
     const now = Date.now();
     const topDriver = input.result.bottleneckBreakdown?.[0];
     const topBottleneck =
       topDriver && topDriver.avgContributionDays > 0
         ? `${topDriver.name} (+${topDriver.avgContributionDays.toFixed(1)}d)`
         : 'None';
+
+    const resolvedCarrier = inferCarrierName(input.carrier, input.destination || '', topBottleneck);
+    const resolvedTradeLane = inferTradeLane(input.tradeLane, input.destination || '');
+    const resolvedEquipment = normalizeEquipmentType(
+      input.equipmentType,
+      Number.isFinite(input.fclVolume) ? input.fclVolume : 1,
+      `${input.priority || ''} ${topBottleneck}`
+    );
 
     // Store compact summary JSON (omit huge raw sample arrays to keep .db lean)
     const compactResult = {
@@ -664,6 +576,14 @@ export async function recordSimulationRunToSqlite(
       onTimePercentage: input.result.onTimePercentage,
       samplesCount: input.result.samplesCount,
       distributionModel: input.result.distributionModel,
+      carrier: resolvedCarrier,
+      tradeLane: resolvedTradeLane,
+      equipmentType: resolvedEquipment,
+      bins: (input.result.bins || []).slice(0, 24).map((b) => ({
+        range: b.range,
+        count: b.count,
+        exceedsSla: b.exceedsSla,
+      })),
       bottleneckBreakdown: input.result.bottleneckBreakdown?.slice(0, 6) || [],
     };
 
@@ -675,8 +595,8 @@ export async function recordSimulationRunToSqlite(
           id, run_type, created_at, priority, destination, fcl_volume,
           samples_count, distribution_model, sla_target_days, mean_days,
           p50_days, p90_days, p99_days, risk_percentage, on_time_percentage,
-          top_bottleneck, config_json, result_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+          top_bottleneck, carrier, trade_lane, equipment_type, config_json, result_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         `,
         [
           id,
@@ -695,6 +615,9 @@ export async function recordSimulationRunToSqlite(
           Number(input.result.riskPercentage.toFixed(2)),
           Number(input.result.onTimePercentage.toFixed(2)),
           topBottleneck,
+          resolvedCarrier,
+          resolvedTradeLane,
+          resolvedEquipment,
           input.config ? JSON.stringify(input.config) : null,
           JSON.stringify(compactResult),
         ]
@@ -746,8 +669,8 @@ export async function getSqliteBackupStats(): Promise<SqliteBackupStats> {
         const parsed = Number(v);
         if (Number.isFinite(parsed) && parsed > 0) lastSyncFromMeta = parsed;
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[sqlitePersistence] Failed to read lastSyncedAt metadata:', err);
     }
 
     if (lastByteSize === 0) {
@@ -763,6 +686,96 @@ export async function getSqliteBackupStats(): Promise<SqliteBackupStats> {
       tables,
       recentSimulations,
     };
+  });
+}
+
+/**
+ * Queries full historical simulation runs (including compact histogram bins and bottleneck
+ * attribution stored in `result_json`) directly from the local SQLite WASM database.
+ */
+export async function listSimulationRunsFromSqlite(limit = 40): Promise<SqliteSimulationRunDetail[]> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const rows: SqliteSimulationRunDetail[] = [];
+    const stmt = database.prepare(`
+      SELECT
+        id, run_type, created_at, priority, destination, fcl_volume,
+        samples_count, distribution_model, sla_target_days, mean_days,
+        p50_days, p90_days, p99_days, risk_percentage, on_time_percentage,
+        top_bottleneck, carrier, trade_lane, equipment_type, result_json
+      FROM simulation_runs
+      ORDER BY created_at DESC
+      LIMIT ?;
+    `);
+    try {
+      stmt.bind([Math.max(1, Math.min(200, limit))]);
+      while (stmt.step()) {
+        const r = stmt.getAsObject();
+        let parsedBins: Array<{ range: string; count: number; exceedsSla?: boolean }> = [];
+        let parsedBottlenecks: Array<{ name: string; avgContributionDays: number; triggerRatePct?: number }> = [];
+        let jsonCarrier: string | undefined;
+        let jsonTradeLane: string | undefined;
+        let jsonEquipment: string | undefined;
+        if (typeof r.result_json === 'string' && r.result_json.trim()) {
+          try {
+            const parsed = JSON.parse(r.result_json);
+            if (Array.isArray(parsed?.bins)) {
+              parsedBins = parsed.bins;
+            }
+            if (Array.isArray(parsed?.bottleneckBreakdown)) {
+              parsedBottlenecks = parsed.bottleneckBreakdown;
+            }
+            if (typeof parsed?.carrier === 'string') jsonCarrier = parsed.carrier;
+            if (typeof parsed?.tradeLane === 'string') jsonTradeLane = parsed.tradeLane;
+            if (typeof parsed?.equipmentType === 'string') jsonEquipment = parsed.equipmentType;
+          } catch (err) {
+            console.warn('[sqlitePersistence] Malformed simulation config JSON skipped:', err);
+          }
+        }
+        const destination = String(r.destination ?? 'EU');
+        const priority = String(r.priority ?? 'Standard');
+        const fclVolume = Number(r.fcl_volume ?? 0);
+        const topBottleneck = String(r.top_bottleneck ?? 'None');
+
+        rows.push({
+          id: String(r.id ?? ''),
+          run_type: String(r.run_type ?? 'monte_carlo_fcl'),
+          created_at: Number(r.created_at ?? 0),
+          priority,
+          destination,
+          fcl_volume: fclVolume,
+          samples_count: Number(r.samples_count ?? 0),
+          distribution_model: String(r.distribution_model ?? 'triangular'),
+          sla_target_days: Number(r.sla_target_days ?? 45),
+          mean_days: Number(r.mean_days ?? 0),
+          p50_days: Number(r.p50_days ?? 0),
+          p90_days: Number(r.p90_days ?? 0),
+          p99_days: Number(r.p99_days ?? 0),
+          risk_percentage: Number(r.risk_percentage ?? 0),
+          on_time_percentage: Number(r.on_time_percentage ?? 0),
+          top_bottleneck: topBottleneck,
+          carrier: inferCarrierName(
+            typeof r.carrier === 'string' && r.carrier ? r.carrier : jsonCarrier,
+            destination,
+            topBottleneck
+          ),
+          trade_lane: inferTradeLane(
+            typeof r.trade_lane === 'string' && r.trade_lane ? r.trade_lane : jsonTradeLane,
+            destination
+          ),
+          equipment_type: normalizeEquipmentType(
+            typeof r.equipment_type === 'string' && r.equipment_type ? r.equipment_type : jsonEquipment,
+            fclVolume,
+            `${priority} ${topBottleneck}`
+          ),
+          bins: parsedBins,
+          bottleneckBreakdown: parsedBottlenecks,
+        });
+      }
+    } finally {
+      stmt.free();
+    }
+    return rows;
   });
 }
 
@@ -872,7 +885,7 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
             }
           }
 
-          const id = String(row.id || `restored-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+          const id = String(row.id || createSecureId('restored', 6));
           payloadsToPersist.push({ id, data: safePayload });
           restoredByTab[modelType].push({
             id,
@@ -923,7 +936,7 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
               : sanitizeSvgMarkup(rawSvg) || undefined
             : undefined;
 
-          const id = String(row.id || `tpl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+          const id = String(row.id || createSecureId('tpl', 6));
           payloadsToPersist.push({ id, data: safePayload, svg: safeSvg });
           restoredTemplates.push({
             id,
@@ -951,8 +964,8 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
             if (parsed && typeof parsed === 'object' && typeof parsed.id === 'string' && typeof parsed.name === 'string') {
               restoredResources.push(parsed as LogisticsResource);
             }
-          } catch {
-            // Skip malformed row
+          } catch (err) {
+            console.warn('[sqlitePersistence] Skipped malformed logistics_resources row:', err);
           }
         }
       } finally {
@@ -970,8 +983,8 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
             if (parsed && typeof parsed === 'object' && typeof parsed.id === 'string') {
               restoredQuotes.push(parsed as SavedFreightQuote);
             }
-          } catch {
-            // Skip malformed row
+          } catch (err) {
+            console.warn('[sqlitePersistence] Skipped malformed fcl_quotes row:', err);
           }
         }
       } finally {
@@ -993,8 +1006,8 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
               if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
                 restoredMeta = parsed;
               }
-            } catch {
-              // ignore
+            } catch (err) {
+              console.warn('[sqlitePersistence] Failed to parse restored workspace metadata:', err);
             }
           } else if (key === 'active_fcl_snapshot') {
             try {
@@ -1002,8 +1015,8 @@ export async function importSqliteDatabaseFile(file: File): Promise<SqliteImport
               if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'inputs' in parsed) {
                 restoredActiveFcl = parsed as Record<string, unknown>;
               }
-            } catch {
-              // ignore
+            } catch (err) {
+              console.warn('[sqlitePersistence] Failed to parse restored active FCL snapshot:', err);
             }
           }
         }
@@ -1224,3 +1237,516 @@ export async function resetSqliteMirror(): Promise<SqliteBackupStats> {
     };
   });
 }
+
+// ---------------------------------------------------------------------------
+// Freight Quotes & Active Shipments Relational Tables (SQLite WASM)
+// ---------------------------------------------------------------------------
+
+// Freight quote & shipment types extracted to ./sqlite/types.ts
+
+function notifySqliteChange(entity: string): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sqlite-data-updated', { detail: { entity } }));
+  }
+}
+
+export async function saveFreightQuoteToSqlite(
+  input: SaveFreightQuoteInput
+): Promise<{ id: string; sizeBytes: number }> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const id = input.id || createSecureId('fq', 6);
+    const now = Date.now();
+    database.run('BEGIN TRANSACTION;');
+    try {
+      database.run(
+        `
+        INSERT OR REPLACE INTO freight_quotes (
+          id, quote_ref, customer_name, trade_lane, incoterm, equipment_type,
+          unit_count, selected_carrier, service_loop, buy_total_usd, sell_total_usd,
+          margin_usd, margin_pct, transit_days, validity_date, status, quote_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        `,
+        [
+          id,
+          input.quoteRef,
+          input.customerName || 'Valued Shipper',
+          input.tradeLane,
+          input.incoterm,
+          input.equipmentType,
+          Math.max(1, Math.round(input.unitCount)),
+          input.selectedCarrier,
+          input.serviceLoop || '',
+          Number(input.buyTotalUsd.toFixed(2)),
+          Number(input.sellTotalUsd.toFixed(2)),
+          Number(input.marginUsd.toFixed(2)),
+          Number(input.marginPct.toFixed(1)),
+          Math.max(1, Math.round(input.transitDays)),
+          input.validityDate,
+          input.status || 'Draft',
+          input.quotePayload ? JSON.stringify(input.quotePayload) : null,
+          now,
+        ]
+      );
+      logAuditEvent(
+        database,
+        'freight_quote_saved',
+        `Saved quote ${input.quoteRef} (${input.selectedCarrier} · ${input.tradeLane} · $${Math.round(input.sellTotalUsd).toLocaleString()})`,
+        { id, quoteRef: input.quoteRef }
+      );
+      database.run('COMMIT;');
+      const sizeBytes = await persistDatabaseToIdb(database);
+      notifySqliteChange('freight_quotes');
+      return { id, sizeBytes };
+    } catch (err) {
+      try {
+        database.run('ROLLBACK;');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+  });
+}
+
+export async function listFreightQuotesFromSqlite(limit = 50): Promise<SqliteFreightQuoteRow[]> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const rows: SqliteFreightQuoteRow[] = [];
+    const stmt = database.prepare(`
+      SELECT
+        id, quote_ref, customer_name, trade_lane, incoterm, equipment_type,
+        unit_count, selected_carrier, service_loop, buy_total_usd, sell_total_usd,
+        margin_usd, margin_pct, transit_days, validity_date, status, created_at
+      FROM freight_quotes
+      ORDER BY created_at DESC
+      LIMIT ?;
+    `);
+    try {
+      stmt.bind([Math.max(1, Math.min(200, limit))]);
+      while (stmt.step()) {
+        const r = stmt.getAsObject();
+        rows.push({
+          id: String(r.id ?? ''),
+          quote_ref: String(r.quote_ref ?? ''),
+          customer_name: String(r.customer_name ?? ''),
+          trade_lane: String(r.trade_lane ?? ''),
+          incoterm: String(r.incoterm ?? 'CIF'),
+          equipment_type: normalizeEquipmentType(String(r.equipment_type ?? '40HC'), 1, ''),
+          unit_count: Number(r.unit_count ?? 1),
+          selected_carrier: String(r.selected_carrier ?? 'Maersk'),
+          service_loop: String(r.service_loop ?? ''),
+          buy_total_usd: Number(r.buy_total_usd ?? 0),
+          sell_total_usd: Number(r.sell_total_usd ?? 0),
+          margin_usd: Number(r.margin_usd ?? 0),
+          margin_pct: Number(r.margin_pct ?? 0),
+          transit_days: Number(r.transit_days ?? 30),
+          validity_date: String(r.validity_date ?? ''),
+          status: (String(r.status ?? 'Draft') as SqliteFreightQuoteRow['status']),
+          created_at: Number(r.created_at ?? 0),
+        });
+      }
+    } finally {
+      stmt.free();
+    }
+    return rows;
+  });
+}
+
+export async function deleteFreightQuoteFromSqlite(id: string): Promise<void> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    database.run('DELETE FROM freight_quotes WHERE id = ?;', [id]);
+    await persistDatabaseToIdb(database);
+    notifySqliteChange('freight_quotes');
+  });
+}
+
+export async function upsertShipmentToSqlite(
+  input: UpsertShipmentInput
+): Promise<{ id: string; sizeBytes: number }> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const id = input.id || createSecureId('shp', 6);
+    const now = Date.now();
+    database.run('BEGIN TRANSACTION;');
+    try {
+      database.run(
+        `
+        INSERT OR REPLACE INTO active_shipments (
+          id, booking_ref, customer_name, carrier, trade_lane, equipment_type,
+          container_count, incoterm, current_stage, etd, eta, vgm_cutoff, si_cutoff,
+          free_time_days, days_at_port, demurrage_risk_usd, status, quote_ref, notes, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        `,
+        [
+          id,
+          input.bookingRef,
+          input.customerName || 'Valued Shipper',
+          input.carrier,
+          input.tradeLane,
+          input.equipmentType,
+          Math.max(1, Math.round(input.containerCount)),
+          input.incoterm || 'CIF',
+          input.currentStage,
+          input.etd,
+          input.eta,
+          input.vgmCutoff || '',
+          input.siCutoff || '',
+          Math.max(0, Math.round(input.freeTimeDays)),
+          Math.max(0, Math.round(input.daysAtPort)),
+          Number(input.demurrageRiskUsd.toFixed(2)),
+          input.status,
+          input.quoteRef || '',
+          input.notes || '',
+          now,
+        ]
+      );
+      logAuditEvent(
+        database,
+        'shipment_upserted',
+        `Updated shipment ${input.bookingRef} (${input.carrier} · ${input.currentStage} · ${input.status})`,
+        { id, bookingRef: input.bookingRef }
+      );
+      database.run('COMMIT;');
+      const sizeBytes = await persistDatabaseToIdb(database);
+      notifySqliteChange('active_shipments');
+      return { id, sizeBytes };
+    } catch (err) {
+      try {
+        database.run('ROLLBACK;');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+  });
+}
+
+export async function listShipmentsFromSqlite(limit = 100): Promise<SqliteShipmentRow[]> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const rows: SqliteShipmentRow[] = [];
+    const stmt = database.prepare(`
+      SELECT
+        id, booking_ref, customer_name, carrier, trade_lane, equipment_type,
+        container_count, incoterm, current_stage, etd, eta, vgm_cutoff, si_cutoff,
+        free_time_days, days_at_port, demurrage_risk_usd, status, quote_ref, notes, updated_at
+      FROM active_shipments
+      ORDER BY updated_at DESC
+      LIMIT ?;
+    `);
+    try {
+      stmt.bind([Math.max(1, Math.min(200, limit))]);
+      while (stmt.step()) {
+        const r = stmt.getAsObject();
+        rows.push({
+          id: String(r.id ?? ''),
+          booking_ref: String(r.booking_ref ?? ''),
+          customer_name: String(r.customer_name ?? ''),
+          carrier: String(r.carrier ?? 'Maersk'),
+          trade_lane: String(r.trade_lane ?? 'CNSHA → NLRTM'),
+          equipment_type: normalizeEquipmentType(String(r.equipment_type ?? '40HC'), 1, ''),
+          container_count: Number(r.container_count ?? 1),
+          incoterm: String(r.incoterm ?? 'CIF'),
+          current_stage: (String(r.current_stage ?? 'Booked') as ShipmentStage),
+          etd: String(r.etd ?? ''),
+          eta: String(r.eta ?? ''),
+          vgm_cutoff: String(r.vgm_cutoff ?? ''),
+          si_cutoff: String(r.si_cutoff ?? ''),
+          free_time_days: Number(r.free_time_days ?? 5),
+          days_at_port: Number(r.days_at_port ?? 0),
+          demurrage_risk_usd: Number(r.demurrage_risk_usd ?? 0),
+          status: (String(r.status ?? 'On Track') as ShipmentStatus),
+          quote_ref: String(r.quote_ref ?? ''),
+          notes: String(r.notes ?? ''),
+          updated_at: Number(r.updated_at ?? 0),
+        });
+      }
+    } finally {
+      stmt.free();
+    }
+    return rows;
+  });
+}
+
+export async function deleteShipmentFromSqlite(id: string): Promise<void> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    database.run('DELETE FROM active_shipments WHERE id = ?;', [id]);
+    await persistDatabaseToIdb(database);
+    notifySqliteChange('active_shipments');
+  });
+}
+
+export async function seedDemoShipmentsToSqlite(): Promise<number> {
+  const isoDay = (offsetDays: number) => {
+    const d = new Date(Date.now() + offsetDays * 86400000);
+    return d.toISOString().slice(0, 10);
+  };
+
+  const samples: UpsertShipmentInput[] = [
+    {
+      id: 'shp-demo-1',
+      bookingRef: 'BKG-MAEU-88412',
+      customerName: 'Iberia Solar Systems S.L.',
+      carrier: 'Maersk',
+      tradeLane: 'CNSHA → ESBCN',
+      equipmentType: '40HC',
+      containerCount: 4,
+      incoterm: 'CIF',
+      currentStage: 'Port Arrival',
+      etd: isoDay(-29),
+      eta: isoDay(-2),
+      vgmCutoff: isoDay(-32),
+      siCutoff: isoDay(-31),
+      freeTimeDays: 5,
+      daysAtPort: 6,
+      demurrageRiskUsd: 920,
+      status: 'Action Required',
+      quoteRef: 'QT-2026-104',
+      notes: 'Customs inspection hold at Barcelona APM Terminal — 1 day over free time.',
+    },
+    {
+      id: 'shp-demo-2',
+      bookingRef: 'BKG-CMDU-51903',
+      customerName: 'Nordic Precision Medical AB',
+      carrier: 'CMA CGM',
+      tradeLane: 'CNSHA → NLRTM',
+      equipmentType: '20DC',
+      containerCount: 2,
+      incoterm: 'DAP',
+      currentStage: 'Gate-In & VGM',
+      etd: isoDay(3),
+      eta: isoDay(37),
+      vgmCutoff: isoDay(1),
+      siCutoff: isoDay(2),
+      freeTimeDays: 5,
+      daysAtPort: 0,
+      demurrageRiskUsd: 0,
+      status: 'At Risk',
+      quoteRef: 'QT-2026-112',
+      notes: 'VGM cutoff due within 24 hours; shipper scale ticket pending upload.',
+    },
+    {
+      id: 'shp-demo-3',
+      bookingRef: 'BKG-HLXU-30741',
+      customerName: 'Atlantic Retail Group LLC',
+      carrier: 'Hapag-Lloyd',
+      tradeLane: 'CNSZX → USNYC',
+      equipmentType: '40HC',
+      containerCount: 3,
+      incoterm: 'FOB',
+      currentStage: 'On Water',
+      etd: isoDay(-14),
+      eta: isoDay(18),
+      vgmCutoff: isoDay(-17),
+      siCutoff: isoDay(-16),
+      freeTimeDays: 4,
+      daysAtPort: 0,
+      demurrageRiskUsd: 0,
+      status: 'On Track',
+      quoteRef: 'QT-2026-098',
+      notes: 'ISF 10+2 filed and accepted; vessel cleared Panama transit slot.',
+    },
+    {
+      id: 'shp-demo-4',
+      bookingRef: 'BKG-MSCU-74229',
+      customerName: 'Rheinland Auto Parts GmbH',
+      carrier: 'MSC',
+      tradeLane: 'SGSIN → DEHAM',
+      equipmentType: 'LCL',
+      containerCount: 1,
+      incoterm: 'DDP',
+      currentStage: 'Import Customs',
+      etd: isoDay(-26),
+      eta: isoDay(-1),
+      vgmCutoff: isoDay(-29),
+      siCutoff: isoDay(-28),
+      freeTimeDays: 6,
+      daysAtPort: 4,
+      demurrageRiskUsd: 0,
+      status: 'On Track',
+      quoteRef: 'QT-2026-091',
+      notes: 'CFS deconsolidation complete; EUR.1 certificate validated with Hamburg customs.',
+    },
+  ];
+
+  for (const s of samples) {
+    await upsertShipmentToSqlite(s);
+  }
+  return samples.length;
+}
+
+// Customer types extracted to ./sqlite/types.ts
+
+export async function upsertCustomerInSqlite(
+  input: UpsertCustomerInput
+): Promise<{ id: string; sizeBytes: number }> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const id = input.id || createSecureId('cust', 6);
+    const now = Date.now();
+    database.run('BEGIN TRANSACTION;');
+    try {
+      database.run(
+        `
+        INSERT OR REPLACE INTO customers (
+          id, customer_code, company_name, contract_tier, discount_pct,
+          default_incoterm, preferred_currency, payment_terms, contact_email,
+          trade_lane_focus, notes, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        `,
+        [
+          id,
+          input.customerCode.trim() || 'CUST-001',
+          input.companyName.trim() || 'Unnamed Customer',
+          input.contractTier,
+          Math.max(0, Math.min(40, Number(input.discountPct) || 0)),
+          input.defaultIncoterm || 'CIF',
+          input.preferredCurrency || 'USD',
+          input.paymentTerms || 'Net 30',
+          input.contactEmail?.trim() || '',
+          input.tradeLaneFocus?.trim() || 'CNSHA → NLRTM',
+          input.notes?.trim() || '',
+          now,
+        ]
+      );
+      logAuditEvent(
+        database,
+        'customer_upserted',
+        `Saved customer ${input.companyName} (${input.contractTier} · ${input.discountPct}% discount)`,
+        { id, code: input.customerCode }
+      );
+      database.run('COMMIT;');
+      const sizeBytes = await persistDatabaseToIdb(database);
+      notifySqliteChange('customers');
+      return { id, sizeBytes };
+    } catch (err) {
+      try {
+        database.run('ROLLBACK;');
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+  });
+}
+
+export async function listCustomersFromSqlite(limit = 100): Promise<SqliteCustomerRow[]> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    const rows: SqliteCustomerRow[] = [];
+    const stmt = database.prepare(`
+      SELECT
+        id, customer_code, company_name, contract_tier, discount_pct,
+        default_incoterm, preferred_currency, payment_terms, contact_email,
+        trade_lane_focus, notes, updated_at
+      FROM customers
+      ORDER BY updated_at DESC
+      LIMIT ?;
+    `);
+    try {
+      stmt.bind([Math.max(1, Math.min(200, limit))]);
+      while (stmt.step()) {
+        const r = stmt.getAsObject();
+        const rawTier = String(r.contract_tier ?? 'Spot');
+        const contract_tier: CustomerContractTier =
+          rawTier === 'Enterprise' || rawTier === 'Preferred' ? rawTier : 'Spot';
+        rows.push({
+          id: String(r.id ?? ''),
+          customer_code: String(r.customer_code ?? ''),
+          company_name: String(r.company_name ?? ''),
+          contract_tier,
+          discount_pct: Number(r.discount_pct ?? 0),
+          default_incoterm: String(r.default_incoterm ?? 'CIF'),
+          preferred_currency: String(r.preferred_currency ?? 'USD'),
+          payment_terms: String(r.payment_terms ?? 'Net 30'),
+          contact_email: String(r.contact_email ?? ''),
+          trade_lane_focus: String(r.trade_lane_focus ?? 'CNSHA → NLRTM'),
+          notes: String(r.notes ?? ''),
+          updated_at: Number(r.updated_at ?? 0),
+        });
+      }
+    } finally {
+      stmt.free();
+    }
+    return rows;
+  });
+}
+
+export async function deleteCustomerFromSqlite(id: string): Promise<void> {
+  return withSqliteLock(async () => {
+    const database = await ensureDatabase();
+    database.run('DELETE FROM customers WHERE id = ?;', [id]);
+    await persistDatabaseToIdb(database);
+    notifySqliteChange('customers');
+  });
+}
+
+export async function seedDemoCustomersToSqlite(): Promise<number> {
+  const existing = await listCustomersFromSqlite(5);
+  if (existing.length > 0) return existing.length;
+
+  const samples: UpsertCustomerInput[] = [
+    {
+      id: 'cust-demo-1',
+      customerCode: 'IBE-01',
+      companyName: 'Iberia Solar Systems S.L.',
+      contractTier: 'Enterprise',
+      discountPct: 8,
+      defaultIncoterm: 'CIF',
+      preferredCurrency: 'EUR',
+      paymentTerms: 'Net 45',
+      contactEmail: 'logistics@iberiasolar.example',
+      tradeLaneFocus: 'CNSHA → ESBCN',
+      notes: 'Annual 240 FEU commitment on Asia–Med loops; prefers 10d detention free time.',
+    },
+    {
+      id: 'cust-demo-2',
+      customerCode: 'NPM-02',
+      companyName: 'Nordic Precision Medical AB',
+      contractTier: 'Preferred',
+      discountPct: 5,
+      defaultIncoterm: 'DAP',
+      preferredCurrency: 'EUR',
+      paymentTerms: 'Net 30',
+      contactEmail: 'supply@nordicprecision.example',
+      tradeLaneFocus: 'CNSHA → NLRTM',
+      notes: 'High-value clinical devices requiring marine all-risk Clause (A) coverage.',
+    },
+    {
+      id: 'cust-demo-3',
+      customerCode: 'ARG-03',
+      companyName: 'Atlantic Retail Group LLC',
+      contractTier: 'Preferred',
+      discountPct: 4,
+      defaultIncoterm: 'FOB',
+      preferredCurrency: 'USD',
+      paymentTerms: 'Net 30',
+      contactEmail: 'imports@atlanticretail.example',
+      tradeLaneFocus: 'CNSZX → USNYC',
+      notes: 'Peak-season Q3/Q4 retail shipper; uses USWC intermodal backup if Panama congested.',
+    },
+    {
+      id: 'cust-demo-4',
+      customerCode: 'RAP-04',
+      companyName: 'Rheinland Auto Parts GmbH',
+      contractTier: 'Spot',
+      discountPct: 0,
+      defaultIncoterm: 'DDP',
+      preferredCurrency: 'EUR',
+      paymentTerms: 'Prepaid',
+      contactEmail: 'dispatch@rheinlandauto.example',
+      tradeLaneFocus: 'SGSIN → DEHAM',
+      notes: 'Urgent LCL & spot FCL replenishment with EUR.1 origin documentation.',
+    },
+  ];
+
+  for (const c of samples) {
+    await upsertCustomerInSqlite(c);
+  }
+  return samples.length;
+}
+
+

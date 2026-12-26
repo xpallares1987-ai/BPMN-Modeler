@@ -62,6 +62,57 @@ export default function CompareModal({ type, versionA, versionB, onClose }: Prop
     }
   }, [type, versionA.data, versionB.data]);
 
+  const [formDiffMode, setFormDiffMode] = useState<'fields' | 'json'>('fields');
+  const formDiffSummary = useMemo(() => {
+    if (type !== 'form') return null;
+    const extract = (raw?: string): Map<string, { key: string; label: string; type: string; required: boolean; rawJson: string }> => {
+      const map = new Map<string, { key: string; label: string; type: string; required: boolean; rawJson: string }>();
+      if (!raw) return map;
+      try {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed?.components) ? parsed.components : [];
+        const walk = (items: any[]) => {
+          for (const c of items) {
+            if (!c || typeof c !== 'object') continue;
+            const k = String(c.key || c.id || c.label || `item-${map.size}`);
+            map.set(k, {
+              key: String(c.key || c.id || '—'),
+              label: String(c.label || c.text || c.key || '(unnamed)'),
+              type: String(c.type || 'field'),
+              required: Boolean(c.validate?.required),
+              rawJson: JSON.stringify(c, null, 2),
+            });
+            if (Array.isArray(c.components)) walk(c.components);
+          }
+        };
+        walk(list);
+      } catch {
+        // ignore invalid json
+      }
+      return map;
+    };
+
+    const aMap = extract(versionA.data);
+    const bMap = extract(versionB.data);
+    const allKeys = Array.from(new Set([...aMap.keys(), ...bMap.keys()]));
+    const rows = allKeys.map((k) => {
+      const a = aMap.get(k);
+      const b = bMap.get(k);
+      let status: 'added' | 'removed' | 'modified' | 'unchanged' = 'unchanged';
+      if (!a && b) status = 'added';
+      else if (a && !b) status = 'removed';
+      else if (a && b && a.rawJson !== b.rawJson) status = 'modified';
+      return { key: k, a, b, status };
+    });
+
+    return {
+      rows,
+      added: rows.filter((r) => r.status === 'added').length,
+      removed: rows.filter((r) => r.status === 'removed').length,
+      modified: rows.filter((r) => r.status === 'modified').length,
+    };
+  }, [type, versionA.data, versionB.data]);
+
   useEffect(() => {
     let viewerA: any;
     let viewerB: any;
@@ -174,70 +225,108 @@ export default function CompareModal({ type, versionA, versionB, onClose }: Prop
   }, [type, versionA, versionB, dmnMode]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-gray-900/60 backdrop-blur-sm p-4 sm:p-6 lg:p-8 animate-fade-in">
-      <div className="bg-white flex-1 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200">
+    <div className="fixed inset-0 z-50 flex flex-col bg-gray-900/60 dark:bg-slate-950/80 backdrop-blur-sm p-4 sm:p-6 lg:p-8 animate-fade-in">
+      <div className="bg-white dark:bg-slate-900 flex-1 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 dark:border-slate-700">
         
         {/* Header */}
-        <div className="h-16 px-6 border-b border-gray-200 flex items-center justify-between bg-gray-50 flex-shrink-0">
+        <div className="h-16 px-6 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between bg-gray-50 dark:bg-slate-950/70 flex-shrink-0">
           <div className="flex items-center gap-4">
             <div>
-              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+              <h2 className="text-base font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
                 <span>Compare Versions ({type.toUpperCase()})</span>
                 {type === 'dmn' && (
-                  <span className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
+                  <span className="text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                     Decision Logic Diff
+                  </span>
+                )}
+                {type === 'form' && (
+                  <span className="text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800">
+                    Schema Field Diff
                   </span>
                 )}
               </h2>
 
               {/* BPMN Diff Stats */}
               {type === 'bpmn' && (
-                <div className="text-xs font-medium text-gray-500 mt-0.5 space-x-3">
-                  <span className="text-emerald-600 font-bold">+{diffStats.added} Added</span>
-                  <span className="text-rose-500 font-bold">-{diffStats.removed} Removed</span>
-                  <span className="text-amber-600 font-bold">~{diffStats.changed} Changed</span>
+                <div className="text-xs font-medium text-gray-500 dark:text-slate-400 mt-0.5 space-x-3 tabular-nums">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">+{diffStats.added} Added</span>
+                  <span className="text-rose-500 dark:text-rose-400 font-bold">-{diffStats.removed} Removed</span>
+                  <span className="text-amber-600 dark:text-amber-400 font-bold">~{diffStats.changed} Changed</span>
                 </div>
               )}
 
               {/* DMN Diff Stats */}
               {type === 'dmn' && dmnDiffSummary && (
-                <div className="text-xs font-medium text-gray-600 mt-0.5 flex items-center gap-2.5">
-                  <span className="text-emerald-700 font-bold flex items-center gap-0.5">
+                <div className="text-xs font-medium text-gray-600 dark:text-slate-400 mt-0.5 flex items-center gap-2.5 tabular-nums">
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                     <Plus className="w-3 h-3" /> {dmnDiffSummary.overallStats.addedRules} Added
                   </span>
-                  <span className="text-rose-700 font-bold flex items-center gap-0.5">
+                  <span className="text-rose-700 dark:text-rose-400 font-bold flex items-center gap-0.5">
                     <Minus className="w-3 h-3" /> {dmnDiffSummary.overallStats.deletedRules} Deleted
                   </span>
-                  <span className="text-amber-800 font-bold flex items-center gap-0.5">
+                  <span className="text-amber-800 dark:text-amber-400 font-bold flex items-center gap-0.5">
                     <Edit2 className="w-3 h-3" /> {dmnDiffSummary.overallStats.modifiedRules} Modified
                   </span>
-                  <span className="text-blue-700 font-medium">
+                  <span className="text-blue-700 dark:text-sky-400 font-medium">
                     {dmnDiffSummary.overallStats.cellUpdates} Value Updates
                   </span>
+                </div>
+              )}
+
+              {/* Form Diff Stats */}
+              {type === 'form' && formDiffSummary && (
+                <div className="text-xs font-medium text-gray-600 dark:text-slate-400 mt-0.5 flex items-center gap-2.5 tabular-nums">
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold">+{formDiffSummary.added} Added</span>
+                  <span className="text-rose-700 dark:text-rose-400 font-bold">-{formDiffSummary.removed} Removed</span>
+                  <span className="text-amber-700 dark:text-amber-400 font-bold">~{formDiffSummary.modified} Modified</span>
                 </div>
               )}
             </div>
 
             {/* DMN Mode Switcher */}
             {type === 'dmn' && (
-              <div className="flex bg-gray-200 p-0.5 rounded-lg text-xs font-medium ml-4">
+              <div className="flex bg-gray-200 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium ml-4">
                 <button
                   type="button"
                   onClick={() => setDmnMode('table-diff')}
-                  className={`px-3 py-1 rounded-md transition-colors flex items-center gap-1.5 ${
-                    dmnMode === 'table-diff' ? 'bg-white text-gray-900 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900'
+                  className={`px-3 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    dmnMode === 'table-diff' ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-bold shadow-2xs' : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  <Table className="w-3.5 h-3.5 text-blue-600" /> Decision Table Diff
+                  <Table className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Decision Table Diff
                 </button>
                 <button
                   type="button"
                   onClick={() => setDmnMode('drd-visual')}
-                  className={`px-3 py-1 rounded-md transition-colors flex items-center gap-1.5 ${
-                    dmnMode === 'drd-visual' ? 'bg-white text-gray-900 font-bold shadow-2xs' : 'text-gray-600 hover:text-gray-900'
+                  className={`px-3 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    dmnMode === 'drd-visual' ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-bold shadow-2xs' : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  <Split className="w-3.5 h-3.5 text-purple-600" /> DRD Visual Compare
+                  <Split className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" /> DRD Visual Compare
+                </button>
+              </div>
+            )}
+
+            {/* Form Mode Switcher */}
+            {type === 'form' && (
+              <div className="flex bg-gray-200 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium ml-4">
+                <button
+                  type="button"
+                  onClick={() => setFormDiffMode('fields')}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    formDiffMode === 'fields' ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-bold shadow-2xs' : 'text-gray-600 dark:text-slate-400'
+                  }`}
+                >
+                  Field Diff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormDiffMode('json')}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    formDiffMode === 'json' ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-bold shadow-2xs' : 'text-gray-600 dark:text-slate-400'
+                  }`}
+                >
+                  Raw JSON
                 </button>
               </div>
             )}
@@ -246,7 +335,7 @@ export default function CompareModal({ type, versionA, versionB, onClose }: Prop
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold text-gray-800 transition-colors shadow-2xs"
+              className="px-4 py-2 bg-gray-200 dark:bg-slate-800 hover:bg-gray-300 dark:hover:bg-slate-700 rounded-lg text-xs font-bold text-gray-800 dark:text-slate-100 transition-colors shadow-2xs cursor-pointer"
             >
               Close Compare
             </button>
@@ -254,8 +343,71 @@ export default function CompareModal({ type, versionA, versionB, onClose }: Prop
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 flex min-h-0 bg-white overflow-hidden">
-          {type === 'dmn' && dmnMode === 'table-diff' ? (
+        <div className="flex-1 flex min-h-0 bg-white dark:bg-slate-900 overflow-hidden">
+          {type === 'form' ? (
+            formDiffMode === 'fields' && formDiffSummary ? (
+              <div className="flex-1 overflow-auto p-4 bg-slate-50 dark:bg-slate-950">
+                <table className="w-full text-xs text-left border-collapse bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  <thead className="bg-slate-100 dark:bg-slate-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="px-3 py-2.5 font-bold">Field Key</th>
+                      <th className="px-3 py-2.5 font-bold">Status</th>
+                      <th className="px-3 py-2.5 font-bold">Version A (Older)</th>
+                      <th className="px-3 py-2.5 font-bold">Version B (Newer)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {formDiffSummary.rows.map((row) => (
+                      <tr
+                        key={row.key}
+                        className={
+                          row.status === 'added'
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/35'
+                            : row.status === 'removed'
+                              ? 'bg-rose-50/70 dark:bg-rose-950/35'
+                              : row.status === 'modified'
+                                ? 'bg-amber-50/70 dark:bg-amber-950/35'
+                                : ''
+                        }
+                      >
+                        <td className="px-3 py-2.5 font-mono font-semibold text-slate-900 dark:text-slate-100">{row.key}</td>
+                        <td className="px-3 py-2.5 uppercase font-bold text-[10px]">
+                          <span
+                            className={
+                              row.status === 'added'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : row.status === 'removed'
+                                  ? 'text-rose-700 dark:text-rose-400'
+                                  : row.status === 'modified'
+                                    ? 'text-amber-700 dark:text-amber-400'
+                                    : 'text-slate-400'
+                            }
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-700 dark:text-slate-300">
+                          {row.a ? `${row.a.label} (${row.a.type}${row.a.required ? ', required' : ''})` : '—'}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-900 dark:text-slate-100 font-medium">
+                          {row.b ? `${row.b.label} (${row.b.type}${row.b.required ? ', required' : ''})` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 min-h-0">
+                <pre className="p-4 overflow-auto text-[11px] font-mono bg-rose-50/30 dark:bg-slate-950 text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                  {versionA.data || ''}
+                </pre>
+                <pre className="p-4 overflow-auto text-[11px] font-mono bg-emerald-50/30 dark:bg-slate-950 text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                  {versionB.data || ''}
+                </pre>
+              </div>
+            )
+          ) : type === 'dmn' && dmnMode === 'table-diff' ? (
             /* Rich DMN Table Diff View */
             <div className="flex-1 flex flex-col min-h-0 p-4 bg-gray-50">
               <DmnTableDiffView

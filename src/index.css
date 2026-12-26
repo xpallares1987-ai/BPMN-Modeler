@@ -692,5 +692,99 @@ html.dark .dmn-decision-table-container td.dmn-cell-nav-selected {
   animation: jump-to-node-focus-pulse 0.8s ease-in-out infinite !important;
 }
 
+/* ========================================================= */
+/* --- Runner Execution & Minimap True Dark Mode Skin ------ */
+/* ========================================================= */
 
+html.dark .runner-node-active:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: #0c4a6e !important;
+  stroke: #38bdf8 !important;
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.65));
+}
+
+html.dark .runner-node-done:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: #064e3b !important;
+  stroke: #34d399 !important;
+  stroke-width: 2.5px !important;
+}
+
+html.dark .runner-node-skipped:not(.djs-connection) {
+  opacity: 0.24 !important;
+}
+
+html.dark .runner-flow-done .djs-visual > path {
+  stroke: #34d399 !important;
+  stroke-width: 3px !important;
+}
+
+html.dark .runner-flow-active .djs-visual > path {
+  stroke: #38bdf8 !important;
+  stroke-width: 3.5px !important;
+}
+
+html.dark .djs-minimap {
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid #334155 !important;
+  border-radius: 0.5rem !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .djs-minimap .viewport {
+  border-color: #38bdf8 !important;
+  background-color: rgba(56, 189, 248, 0.1) !important;
+}
+
+html.dark .djs-label,
+html.dark .djs-direct-editing-content {
+  background-color: transparent;
+  color: #f8fafc;
+}
+html.dark .djs-direct-editing-parent {
+  background-color: #1e293b !important;
+  border-color: #38bdf8 !important;
+  color: #f8fafc !important;
+}
+html.dark .djs-visual > path[data-marker="sequenceflow-arrow"] {
+  stroke: #94a3b8 !important;
+}
+html.dark .djs-element .djs-visual text {
+  fill: #f8fafc !important;
+}
+html.dark .djs-shape .djs-visual > .djs-hit {
+  fill: none !important;
+  stroke: none !important;
+}
+
+/* RBAC & locked BPMN canvas styles (moved from BpmnTab) */
+.rbac-locked .djs-visual > * {
+  fill: #f3f4f6 !important;
+  stroke: #d1d5db !important;
+}
+.rbac-locked-child .djs-visual > * {
+  opacity: 0.5;
+  filter: grayscale(100%);
+  pointer-events: none;
+}
+.rbac-locked-child.djs-connection .djs-visual > * {
+  opacity: 0.2;
+}
+.locked-diagram .djs-palette,
+.locked-diagram .djs-context-pad,
+.locked-diagram .bjs-powered-by,
+.locked-diagram .djs-segment-dragger,
+.locked-diagram .djs-resizer,
+.locked-diagram .djs-direct-editing-parent {
+  display: none !important;
+}
+.locked-diagram .djs-element {
+  pointer-events: none !important;
+}
+
+/* XML source viewer error highlight (moved from InsightsTab) */
+.highlight-error .djs-visual > * {
+  stroke: #ef4444 !important;
+  stroke-width: 4px !important;
+  fill: rgba(239, 68, 68, 0.1) !important;
+}
 

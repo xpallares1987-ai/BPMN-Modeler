@@ -24,9 +24,118 @@ const BLOCKED_XML_TAGS = new Set([
 const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const DANGEROUS_URI_REGEX = /^\s*(?:javascript|vbscript|data\s*:\s*text\/html|data\s*:\s*application\/xhtml)/i;
-const INLINE_SCRIPT_TAG_REGEX = /<\s*script\b[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi;
-const INLINE_EVENT_ATTR_REGEX = /\bon[a-z]{2,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-const UNSAFE_URI_INLINE_REGEX = /(?:javascript|vbscript)\s*:|data\s*:\s*text\/html/gi;
+
+const BLOCKED_HTML_EMBEDDED_SELECTOR =
+  'script, iframe, object, embed, applet, foreignobject, link, meta, base, style';
+
+/**
+ * Strips embedded dangerous HTML elements (such as <script>, including malformed
+ * end tags like </script\t\n bar> or </script foo="bar">) using the browser's
+ * HTML5 DOMParser rather than regular expressions. Loops until a clean pass is
+ * reached so nested payloads cannot reconstruct active tags, while preserving
+ * benign text such as FEEL expressions ("amount < 100 && count > 0").
+ */
+function stripInlineScriptTags(input: string): { value: string; changed: boolean } {
+  if (!input.includes('<')) {
+    return { value: input, changed: false };
+  }
+
+  // Fallback for non-DOM environments
+  if (typeof DOMParser === 'undefined') {
+    const escaped = input.replace(/<|>/g, '');
+    return { value: escaped, changed: escaped !== input };
+  }
+
+  let out = input;
+  let changed = false;
+
+  for (let pass = 0; pass < 5; pass++) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(out, 'text/html');
+    let passMutated = false;
+
+    const blockedNodes = Array.from(doc.querySelectorAll(BLOCKED_HTML_EMBEDDED_SELECTOR));
+    if (blockedNodes.length > 0) {
+      blockedNodes.forEach((node) => node.remove());
+      passMutated = true;
+    }
+
+    const allElements = Array.from(doc.querySelectorAll('body *'));
+    for (const el of allElements) {
+      for (const attr of Array.from(el.attributes)) {
+        const attrName = attr.name.toLowerCase();
+        const attrVal = attr.value || '';
+        if (/^on[a-z]{2,}$/.test(attrName) || DANGEROUS_URI_REGEX.test(attrVal)) {
+          el.removeAttribute(attr.name);
+          passMutated = true;
+        }
+      }
+    }
+
+    if (!passMutated) {
+      break;
+    }
+
+    changed = true;
+    const nextText = doc.body.textContent ?? '';
+    if (nextText === out) {
+      break;
+    }
+    out = nextText;
+    if (!out.includes('<')) {
+      break;
+    }
+  }
+
+  return { value: out, changed };
+}
+
+/**
+ * Repeatedly removes disallowed XML processing instructions until fixed point,
+ * preserving only standard <?xml ...?> declarations.
+ */
+function stripDisallowedProcessingInstructions(input: string): { value: string; removedCount: number } {
+  let out = input;
+  let previous: string;
+  let removedCount = 0;
+  do {
+    previous = out;
+    out = out.replace(/<\?(?!xml(?:\s|\?>))[\s\S]*?\?>/gi, () => {
+      removedCount++;
+      return '';
+    });
+  } while (out !== previous);
+
+  return { value: out, removedCount };
+}
+
+/**
+ * Repeatedly strips inline event handler attributes (e.g. onclick=...) until fixed point.
+ */
+function stripInlineEventAttrs(input: string): { value: string; changed: boolean } {
+  let out = input;
+  let previous: string;
+  do {
+    previous = out;
+    out = out.replace(/\bon[a-z]{2,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  } while (out !== previous);
+
+  return { value: out, changed: out !== input };
+}
+
+/**
+ * Repeatedly neutralizes unsafe URI schemes until fixed point.
+ */
+function neutralizeUnsafeUris(input: string): { value: string; changed: boolean } {
+  let out = input;
+  let previous: string;
+  do {
+    previous = out;
+    out = out.replace(/(?:javascript|vbscript)\s*:|data\s*:\s*text\/html/gi, 'blocked:');
+  } while (out !== previous);
+
+  return { value: out, changed: out !== input };
+}
 
 export interface UploadSizeResult {
   ok: boolean;
@@ -111,12 +220,12 @@ export function sanitizeUploadedXml(
     };
   }
 
-  // Strip non-declaration processing instructions (e.g. <?xml-stylesheet ...?>, <?php ...?>)
-  const strippedPi = cleaned.replace(/<\?(?!xml(?:\s|\?>))[\s\S]*?\?>/gi, () => {
-    warnings.push('Removed disallowed XML processing instruction.');
-    return '';
-  });
-  cleaned = strippedPi;
+  // Repeatedly strip non-declaration processing instructions (e.g. <?xml-stylesheet ...?>, <?php ...?>)
+  const piResult = stripDisallowedProcessingInstructions(cleaned);
+  if (piResult.removedCount > 0) {
+    warnings.push(`Removed ${piResult.removedCount} disallowed XML processing instruction(s).`);
+  }
+  cleaned = piResult.value;
 
   // Parse structurally with DOMParser and strip unsafe tags, event attributes, and dangerous URIs
   try {
@@ -170,16 +279,16 @@ export function sanitizeUploadedXml(
       }
     }
 
-    // Also strip any inline <script> inside CDATA / text nodes of documentation/annotation fields
+    // Repeatedly strip any inline <script> blocks or dangling script tags inside CDATA / text nodes
     const walker = doc.createTreeWalker(doc.documentElement, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_CDATA_SECTION);
     let textNode = walker.nextNode();
     while (textNode) {
       const original = textNode.nodeValue || '';
-      if (INLINE_SCRIPT_TAG_REGEX.test(original)) {
-        textNode.nodeValue = original.replace(INLINE_SCRIPT_TAG_REGEX, '');
+      const scriptClean = stripInlineScriptTags(original);
+      if (scriptClean.changed) {
+        textNode.nodeValue = scriptClean.value;
         removedDangerousElements++;
       }
-      INLINE_SCRIPT_TAG_REGEX.lastIndex = 0;
       textNode = walker.nextNode();
     }
 
@@ -207,26 +316,24 @@ export function sanitizeUploadedXml(
 
 function sanitizeJsonString(value: string, stats: { stripped: number }): string {
   let out = value;
-  if (INLINE_SCRIPT_TAG_REGEX.test(out)) {
-    INLINE_SCRIPT_TAG_REGEX.lastIndex = 0;
-    out = out.replace(INLINE_SCRIPT_TAG_REGEX, '');
-    stats.stripped++;
-  }
-  INLINE_SCRIPT_TAG_REGEX.lastIndex = 0;
 
-  if (INLINE_EVENT_ATTR_REGEX.test(out)) {
-    INLINE_EVENT_ATTR_REGEX.lastIndex = 0;
-    out = out.replace(INLINE_EVENT_ATTR_REGEX, '');
+  const scriptClean = stripInlineScriptTags(out);
+  if (scriptClean.changed) {
+    out = scriptClean.value;
     stats.stripped++;
   }
-  INLINE_EVENT_ATTR_REGEX.lastIndex = 0;
 
-  if (UNSAFE_URI_INLINE_REGEX.test(out)) {
-    UNSAFE_URI_INLINE_REGEX.lastIndex = 0;
-    out = out.replace(UNSAFE_URI_INLINE_REGEX, 'blocked:');
+  const eventClean = stripInlineEventAttrs(out);
+  if (eventClean.changed) {
+    out = eventClean.value;
     stats.stripped++;
   }
-  UNSAFE_URI_INLINE_REGEX.lastIndex = 0;
+
+  const uriClean = neutralizeUnsafeUris(out);
+  if (uriClean.changed) {
+    out = uriClean.value;
+    stats.stripped++;
+  }
 
   return out;
 }

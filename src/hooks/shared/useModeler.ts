@@ -5,6 +5,7 @@ import { throttle } from '../../lib/utils/throttle';
 import { ModelType } from '../../lib/storage';
 import { safeApplyCanvasViewport, sanitizeViewbox, sanitizeZoom } from '../../lib/viewportUtils';
 import { ensureBpmnDiagramLayout, ensureDmnDiagramLayout } from '../../config/modelerUtils';
+import { saveLocalModelDraft } from '../../lib/localDraftStorage';
 
 export function useModeler({ type, container, propertiesContainer, canEdit, userName, initialData }: { type: ModelType, container: HTMLDivElement | null, propertiesContainer?: HTMLDivElement | null, canEdit: boolean, userName: string, initialData?: string }) {
   const [modeler, setModeler] = useState<any>(null);
@@ -40,8 +41,10 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
     let m: any = null;
     let isRemoteUpdate = false;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let localDraftTimer: ReturnType<typeof setTimeout> | null = null;
     let periodicTimer: ReturnType<typeof setInterval> | null = null;
     let unsubscribeStore: (() => void) | null = null;
+    let handleBeforeUnload: (() => void) | null = null;
 
     const init = async () => {
       setIsLoading(true);
@@ -283,6 +286,9 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
               const schema = modelerRef.current.saveSchema ? await modelerRef.current.saveSchema() : modelerRef.current.getSchema();
               dataToSave = JSON.stringify(schema, null, 2);
             }
+            if (dataToSave) {
+              saveLocalModelDraft(type, dataToSave);
+            }
             const tag = autoSaveMode === 'realtime' ? 'Real-time Auto' : `Auto (${autoSaveInterval}s)`;
             const desc = source || (autoSaveMode === 'realtime'
               ? 'Real-time background auto-save'
@@ -357,6 +363,58 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
           }
         });
 
+        const persistLocalDraftNow = async () => {
+          if (!modelerRef.current) return;
+          try {
+            let serialized = '';
+            if (type === 'bpmn' || type === 'dmn') {
+              const res = await modelerRef.current.saveXML({ format: true });
+              serialized = res?.xml || '';
+            } else if (type === 'form') {
+              const schema = modelerRef.current.saveSchema
+                ? await modelerRef.current.saveSchema()
+                : modelerRef.current.getSchema();
+              serialized = JSON.stringify(schema, null, 2);
+            }
+            if (serialized) {
+              saveLocalModelDraft(type, serialized);
+            }
+          } catch (err) {
+            console.warn(`[useModeler] LocalStorage draft auto-save skipped for ${type}:`, err);
+          }
+        };
+
+        const scheduleLocalDraftPersist = () => {
+          if (localDraftTimer) {
+            clearTimeout(localDraftTimer);
+          }
+          localDraftTimer = setTimeout(() => {
+            localDraftTimer = null;
+            void persistLocalDraftNow();
+          }, 350);
+        };
+
+        handleBeforeUnload = () => {
+          if (!hasChanged || !modelerRef.current) return;
+          try {
+            if (type === 'form') {
+              const schema = modelerRef.current.saveSchema
+                ? modelerRef.current.saveSchema()
+                : modelerRef.current.getSchema();
+              if (schema && typeof schema === 'object') {
+                saveLocalModelDraft(type, JSON.stringify(schema, null, 2));
+              }
+            } else if (typeof modelerRef.current.saveXML === 'function') {
+              void modelerRef.current.saveXML({ format: true }).then((res: any) => {
+                if (res?.xml) saveLocalModelDraft(type, res.xml);
+              }).catch(() => {});
+            }
+          } catch {
+            // ignore beforeunload errors
+          }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
         const notifyModelChanged = debounce(() => {
           window.dispatchEvent(new CustomEvent('model-content-changed', { detail: { tab: type } }));
         }, 350);
@@ -366,6 +424,7 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
           hasChanged = true;
           useWorkspaceStore.getState().setUnsavedChanges(type, true);
           notifyModelChanged();
+          scheduleLocalDraftPersist();
           scheduleAutoSave();
         };
 
@@ -401,6 +460,10 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
         clearTimeout(debounceTimer);
         debounceTimer = null;
       }
+      if (localDraftTimer) {
+        clearTimeout(localDraftTimer);
+        localDraftTimer = null;
+      }
       if (periodicTimer) {
         clearInterval(periodicTimer);
         periodicTimer = null;
@@ -408,6 +471,10 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
       if (unsubscribeStore) {
         unsubscribeStore();
         unsubscribeStore = null;
+      }
+      if (handleBeforeUnload) {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
+        handleBeforeUnload = null;
       }
       
       const destroyModeler = () => {
@@ -424,6 +491,9 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
             useWorkspaceStore.getInitialState?.()?.saveSnapshot;
           if (type === 'bpmn' || type === 'dmn') {
             m.saveXML({ format: true }).then((res: any) => {
+              if (res?.xml) {
+                saveLocalModelDraft(type, res.xml);
+              }
               if (typeof saveSnap === 'function') {
                 saveSnap(type, res.xml, userName || 'System', 'Auto-saved on tab switch', 'Draft (Auto)');
               }
@@ -431,8 +501,10 @@ export function useModeler({ type, container, propertiesContainer, canEdit, user
             }).catch(() => destroyModeler());
           } else if (type === 'form') {
             const schema = m.saveSchema ? m.saveSchema() : m.getSchema();
+            const serializedForm = JSON.stringify(schema, null, 2);
+            saveLocalModelDraft(type, serializedForm);
             if (typeof saveSnap === 'function') {
-              saveSnap(type, JSON.stringify(schema, null, 2), userName || 'System', 'Auto-saved on tab switch', 'Draft (Auto)');
+              saveSnap(type, serializedForm, userName || 'System', 'Auto-saved on tab switch', 'Draft (Auto)');
             }
             destroyModeler();
           } else {

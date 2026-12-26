@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, Users, Monitor } from 'lucide-react';
+import { createSecureToken } from '../../lib/idUtils';
 
 export interface Resource {
   id: string;
@@ -29,7 +30,7 @@ export default function ResourceAssignmentModal({ isOpen, onClose, taskName, res
 
   const addResource = () => {
     setLocalResources([...localResources, {
-      id: Math.random().toString(36).substring(7),
+      id: createSecureToken(8),
       name: '',
       type: 'Human',
       hourlyCost: 0,

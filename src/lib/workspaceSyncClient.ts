@@ -5,6 +5,7 @@
 
 import { db } from './db';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { createSecureToken } from './idUtils';
 
 const CLIENT_ID_STORAGE_KEY = 'atlas-sync-client-id';
 const LAST_SYNC_AT_STORAGE_KEY = 'atlas-last-sync-at';
@@ -34,7 +35,7 @@ function getOrCreateSyncClientId(): string {
     if (existing && /^[a-zA-Z0-9._:@/-]{3,80}$/.test(existing)) {
       return existing;
     }
-    const generated = `atlas-web-${Math.random().toString(36).slice(2, 10)}`;
+    const generated = `atlas-web-${createSecureToken(8)}`;
     localStorage.setItem(CLIENT_ID_STORAGE_KEY, generated);
     return generated;
   } catch {

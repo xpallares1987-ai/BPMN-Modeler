@@ -1,5 +1,6 @@
 import type { CameraBookmark } from '../../lib/storage';
 import { sanitizeScroll, sanitizeViewbox, sanitizeZoom } from '../../lib/viewportUtils';
+import { createSecureId, createSecureToken } from '../../lib/idUtils';
 import type {
   LayoutSnapshot,
   TabViewportState,
@@ -125,7 +126,7 @@ export const createViewportBookmarksSlice: WorkspaceSliceCreator<ViewportBookmar
   layoutSnapshots: { bpmn: [], dmn: [] },
   saveLayoutSnapshot: (type, name, elements) =>
     set((state) => {
-      const id = Math.random().toString(36).substring(2, 9);
+      const id = createSecureToken(8);
       const newSnapshot: LayoutSnapshot = { id, name, timestamp: Date.now(), elements };
       return {
         layoutSnapshots: {
@@ -146,7 +147,7 @@ export const createViewportBookmarksSlice: WorkspaceSliceCreator<ViewportBookmar
   addCameraBookmark: (type, name, customViewport) => {
     const vp = customViewport || get().getTabViewport(type);
     const newBookmark: CameraBookmark = {
-      id: `bm-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: createSecureId('bm', 6),
       name:
         name.trim() ||
         `Bookmark ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,

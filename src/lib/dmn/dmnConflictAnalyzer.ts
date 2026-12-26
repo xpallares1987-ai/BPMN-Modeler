@@ -511,7 +511,8 @@ export function analyzeDecisionTable(table: DmnDecisionTableDef): TableAnalysisR
       }
 
       // CASE B: Contradiction / Conflict (Overlapping inputs, DIFFERENT outputs)
-      if (!outputsIdentical) {
+      // Under FIRST hit policy, if earlier rule A completely covers rule B, let Case C report it as 'shadowed'.
+      if (!outputsIdentical && !(hitPolicy === 'FIRST' && (ruleBIsStrictSubset || allInputsIdentical))) {
         const isHardConflict = hitPolicy === 'UNIQUE' || hitPolicy === 'ANY';
         const severity: RuleIssueSeverity = isHardConflict ? 'error' : 'warning';
         
@@ -979,9 +980,10 @@ export function applyResolutionToXml(
     }
 
     return { updatedXml: xml, success: false, message: `Unsupported action type: ${actionType}` };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error applying resolution to XML:', err);
-    return { updatedXml: xml, success: false, message: err?.message || 'Error updating XML.' };
+    const msg = err instanceof Error ? err.message : 'Error updating XML.';
+    return { updatedXml: xml, success: false, message: msg };
   }
 }
 
@@ -1048,9 +1050,10 @@ export function addRuleToDecisionTableXml(
       message: `Successfully inserted AI-generated rule (${newRuleId}) into the decision table.`,
       newRuleId
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error inserting rule into XML:', err);
-    return { updatedXml: xml, success: false, message: err?.message || 'Error inserting rule into XML.', newRuleId: '' };
+    const msg = err instanceof Error ? err.message : 'Error inserting rule into XML.';
+    return { updatedXml: xml, success: false, message: msg, newRuleId: '' };
   }
 }
 

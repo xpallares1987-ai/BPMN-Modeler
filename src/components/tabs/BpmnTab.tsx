@@ -34,7 +34,7 @@ import HistoryPanel from '../panels/HistoryPanel';
 import BpmnBreadcrumbs from '../modeler/BpmnBreadcrumbs';
 import GhostBpmnViewer from '../modeler/GhostBpmnViewer';
 import DiagramLockBanner from '../modeler/DiagramLockBanner';
-import { Info, Compass, Puzzle, StickyNote, Wand2, RotateCcw } from 'lucide-react';
+import { Info, Compass, Puzzle, StickyNote, Wand2, RotateCcw, GitBranch } from 'lucide-react';
 import { useShortcuts } from '../../hooks/shared/useShortcuts';
 import { useBpmnHistory } from '../../hooks/bpmn/useBpmnHistory';
 import { useBpmnAutoLayout } from '../../hooks/bpmn/useBpmnAutoLayout';
@@ -60,6 +60,7 @@ import ValidationSummaryPanel from '../panels/ValidationSummaryPanel';
 import { useCostTracker } from '../../hooks/shared/useCostTracker';
 const IncotermsSyncModal = React.lazy(() => import('../modals/IncotermsSyncModal'));
 const InteractiveDmnSimulator = React.lazy(() => import('../modeler/InteractiveDmnSimulator'));
+const BpmnGatewayConditionModal = React.lazy(() => import('../bpmn/BpmnGatewayConditionModal'));
 
 interface BpmnTabProps {
   isActive?: boolean;
@@ -126,6 +127,35 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
   const [hiddenAnnotationCount, setHiddenAnnotationCount] = useState(0);
   const [gridToast, setGridToast] = useState<string | null>(null);
   const [bpmnToast, setBpmnToast] = useState<{ message: string; type: 'info' | 'success' | 'warning' | 'error' } | null>(null);
+  const [isGatewayEditorOpen, setIsGatewayEditorOpen] = useState(false);
+  const [gatewayEditorXml, setGatewayEditorXml] = useState('');
+
+  const handleOpenGatewayEditor = useCallback(async () => {
+    try {
+      if (modelerRef.current) {
+        const { xml } = await modelerRef.current.saveXML({ format: true });
+        setGatewayEditorXml(xml || bpmnXml);
+      } else {
+        setGatewayEditorXml(bpmnXml);
+      }
+      setIsGatewayEditorOpen(true);
+    } catch (err) {
+      console.error('Failed to read BPMN XML for gateway editor:', err);
+      setBpmnToast({ message: 'Unable to open gateway condition editor right now.', type: 'error' });
+    }
+  }, [modelerRef]);
+
+  const handleApplyGatewayXml = useCallback(async (updatedXml: string, summary: string) => {
+    if (!modelerRef.current) return;
+    try {
+      await modelerRef.current.importXML(updatedXml);
+      setIsGatewayEditorOpen(false);
+      setBpmnToast({ message: summary, type: 'success' });
+    } catch (err: any) {
+      console.error('Failed to apply updated BPMN gateway XML:', err);
+      setBpmnToast({ message: 'Failed to apply gateway conditions: ' + (err?.message || 'Invalid XML'), type: 'error' });
+    }
+  }, [modelerRef]);
 
   useEffect(() => {
     if (bpmnToast) {
@@ -441,7 +471,7 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
         let colorIdx = 0;
         const roleColorMap = new Map<string, any>();
 
-        const elementsToColor = [];
+        const elementsToColor: Array<{ element: any; color: { fill: string; stroke: string } }> = [];
 
         for (const lane of lanes) {
           const role = lane.businessObject.name || lane.id;
@@ -1485,25 +1515,6 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
 
   return (
     <div className="relative w-full h-full flex flex-col">
-      <style dangerouslySetInnerHTML={{__html: `
-        .rbac-locked .djs-visual > * { fill: #f3f4f6 !important; stroke: #d1d5db !important; }
-        .rbac-locked-child .djs-visual > * { opacity: 0.5; filter: grayscale(100%); pointer-events: none; }
-        .rbac-locked-child.djs-connection .djs-visual > * { opacity: 0.2; }
-
-        .locked-diagram .djs-palette,
-        .locked-diagram .djs-context-pad,
-        .locked-diagram .bjs-powered-by,
-        .locked-diagram .djs-segment-dragger,
-        .locked-diagram .djs-resizer,
-        .locked-diagram .djs-direct-editing-parent {
-          display: none !important;
-        }
-        .locked-diagram .djs-element {
-          pointer-events: none !important;
-        }
-    
-      `}} />
-
         {previewXml && (
           <GhostBpmnViewer 
             xml={previewXml} 
@@ -1564,6 +1575,19 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
           <DiagramLockBanner layer="bpmn" />
 
           {modeler && <BpmnBreadcrumbs modeler={modeler} />}
+
+          {/* Quick Gateway Condition Editor Trigger */}
+          {canEdit && !isLocked && (
+            <button
+              type="button"
+              onClick={handleOpenGatewayEditor}
+              className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-semibold transition-colors cursor-pointer"
+              title="Open visual editor for BPMN gateway conditions"
+            >
+              <GitBranch className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Gateway Conditions</span>
+            </button>
+          )}
 
           <div 
             ref={setContainerNode}
@@ -1857,6 +1881,14 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
           isOpen={isInteractiveDmnOpen}
           onClose={() => setIsInteractiveDmnOpen(false)}
           modeler={modeler}
+        />
+      </React.Suspense>
+      <React.Suspense fallback={null}>
+        <BpmnGatewayConditionModal
+          isOpen={isGatewayEditorOpen}
+          onClose={() => setIsGatewayEditorOpen(false)}
+          bpmnXml={gatewayEditorXml}
+          onApplyXml={handleApplyGatewayXml}
         />
       </React.Suspense>
       </React.Suspense>

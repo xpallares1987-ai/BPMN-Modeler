@@ -9,8 +9,10 @@ import { useAdvancedPdfExport } from '../../hooks/export/useAdvancedPdfExport';
 import { useMarkdownExport } from '../../hooks/export/useMarkdownExport';
 import { validateForm } from '../../lib/validation';
 import { validateUploadFileSize, sanitizeUploadedFormJson } from '../../lib/uploadSanitizer';
+import { createSecureToken } from '../../lib/idUtils';
 import ModelerToolbar from '../modeler/ModelerToolbar';
 const TemplatesDrawer = React.lazy(() => import('../drawers/TemplatesDrawer'));
+const CompareModal = React.lazy(() => import('../modals/CompareModal'));
 import HistoryPanel from '../panels/HistoryPanel';
 import { toSvg } from 'html-to-image';
 import FormPreviewModal from '../modals/FormPreviewModal';
@@ -82,6 +84,8 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
   });
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [selectedForCompare, setSelectedForCompare] = useState<VersionSnapshot[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const setIsShortcutsOpen = useWorkspaceStore(state => state.setIsShortcutsOpen);
   const [currentSchema, setCurrentSchema] = useState<any>(null);
@@ -670,7 +674,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
   const handleGetJSONForTemplate = async () => {
     if (!modelerRef.current) return;
     const schema = modelerRef.current.getSchema();
-    let svg = undefined;
+    let svg: string | undefined = undefined;
     if (containerNode) {
       try {
         const el = containerNode.querySelector('.fjs-container') || containerNode;
@@ -696,7 +700,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
         // Merge components array
         const mergedComponents = [
             ...(currentSchema.components || []),
-            ...(incomingSchema.components || []).map((c: any) => ({ ...c, key: c.key + '_' + Math.random().toString(36).substr(2, 5) }))
+            ...(incomingSchema.components || []).map((c: any) => ({ ...c, key: `${c.key}_${createSecureToken(5)}` }))
         ];
         
         const mergedSchema = { ...currentSchema, components: mergedComponents };
@@ -724,7 +728,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
     }
     
     try {
-      const xml = bpmnSnaps[0].data;
+      const xml = bpmnSnaps[0].data ?? '';
       const parser = new DOMParser();
       const doc = parser.parseFromString(xml, 'application/xml');
       
@@ -783,7 +787,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
     }
     
     try {
-      const xml = dmnSnaps[0].data;
+      const xml = dmnSnaps[0].data ?? '';
       const parser = new DOMParser();
       const doc = parser.parseFromString(xml, 'application/xml');
       const outputs = doc.querySelectorAll('output');
@@ -842,8 +846,34 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
     }
   };
 
+  const handleCompareSelect = (v: VersionSnapshot) => {
+    if (selectedForCompare.find((x) => x.id === v.id)) {
+      setSelectedForCompare(selectedForCompare.filter((x) => x.id !== v.id));
+    } else if (selectedForCompare.length < 2) {
+      setSelectedForCompare([...selectedForCompare, v]);
+    }
+  };
+
+  const handleCompareToCurrent = async (v: VersionSnapshot) => {
+    if (!modelerRef.current) return;
+    try {
+      const schema = modelerRef.current.getSchema();
+      const currentSnapshot = {
+        id: 'current',
+        timestamp: Date.now(),
+        author: 'Current Workspace',
+        description: 'Unsaved Changes',
+        data: JSON.stringify(schema, null, 2),
+        type: 'form',
+      };
+      setSelectedForCompare([currentSnapshot as any, v]);
+    } catch (e) {
+      console.error('Failed to compare form against current schema:', e);
+    }
+  };
+
   return (
-    <div className="relative w-full h-full flex flex-col p-4 bg-gray-50/50">
+    <div className="relative w-full h-full flex flex-col p-4 bg-gray-50/50 dark:bg-slate-950">
       <ModelerToolbar
         type="form"
         canEdit={canEdit}
@@ -872,7 +902,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
             <DiagramLockBanner layer="form" />
             <div 
               ref={setContainerNode} 
-              className={`w-full h-full bg-white rounded-lg shadow-sm border border-gray-200 overflow-auto ${isLocked ? 'locked-diagram' : ''}`} 
+              className={`w-full h-full bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 overflow-auto ${isLocked ? 'locked-diagram' : ''}`} 
             />
 
             <DiagramLoadingOverlay
@@ -925,7 +955,7 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
           {canEdit && (
             <div 
               ref={setPropertiesNode} 
-              className="w-80 bg-white rounded-lg shadow-sm border border-gray-200 overflow-y-auto" 
+              className="w-80 bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 overflow-y-auto" 
             />
           )}
         </div>
@@ -952,15 +982,31 @@ export default function FormTab({ isActive = true }: FormTabProps = {}) {
           versions={versions}
           canEdit={canEdit}
           userName={user.name}
-          onClose={() => setShowHistory(false)}
+          onClose={() => { setShowHistory(false); setCompareMode(false); setSelectedForCompare([]); }}
           onRevert={handleRevert}
           onSaveSnapshot={handleSaveSnapshot}
+          compareMode={compareMode}
+          onCompareToggle={(enabled) => { setCompareMode(enabled); setSelectedForCompare([]); }}
+          selectedForCompare={selectedForCompare}
+          onCompareSelect={handleCompareSelect}
+          onCompareToCurrent={handleCompareToCurrent}
           getCurrentPayload={async () => {
             if (!modelerRef.current) return undefined;
             const schema = modelerRef.current.getSchema();
             return JSON.stringify(schema, null, 2);
           }}
         />
+      )}
+
+      {selectedForCompare.length === 2 && (
+        <React.Suspense fallback={<div className="fixed inset-0 z-100 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs"><div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 rounded-lg shadow-xl text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center"><svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Loading Diff Engine...</div></div>}>
+          <CompareModal
+            type="form"
+            versionA={selectedForCompare[1]}
+            versionB={selectedForCompare[0]}
+            onClose={() => setSelectedForCompare([])}
+          />
+        </React.Suspense>
       )}
 
       {showPreview && currentSchema && (

@@ -39,13 +39,14 @@ import { useTabViewportControls } from '../../hooks/shared/useTabViewportControl
 import { useViewportPersistence } from '../../hooks/shared/useViewportPersistence';
 import { DecisionTableConflictBar } from '../modeler/DecisionTableConflictBar';
 import { RuleSuggestionModal } from '../modeler/RuleSuggestionModal';
-import { AiRuleGeneratorModal } from '../modeler/AiRuleGeneratorModal';
 import { RuleIssue } from '../../lib/dmn/dmnConflictAnalyzer';
 
 import ModelerToolbar from '../modeler/ModelerToolbar';
 import DiagramLockBanner from '../modeler/DiagramLockBanner';
 import HistoryPanel from '../panels/HistoryPanel';
-import { Info } from 'lucide-react';
+import { Info, FileSpreadsheet, Code2 } from 'lucide-react';
+const DmnRateSheetCsvImporterModal = React.lazy(() => import('../dmn/DmnRateSheetCsvImporterModal'));
+const FeelSandboxModal = React.lazy(() => import('../dmn/FeelSandboxModal'));
 import { useShortcuts } from '../../hooks/shared/useShortcuts';
 import { useDmnHistory } from '../../hooks/dmn/useDmnHistory';
 import { useCanvasFileDrop } from '../../hooks/shared/useCanvasFileDrop';
@@ -154,6 +155,9 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
   const [isIncotermsOpen, setIsIncotermsOpen] = useState(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [dmnToast, setDmnToast] = useState<{ message: string; type: 'info' | 'success' | 'warning' | 'error' } | null>(null);
+  const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
+  const [csvImporterXml, setCsvImporterXml] = useState('');
+  const [isFeelSandboxOpen, setIsFeelSandboxOpen] = useState(false);
 
   useEffect(() => {
     if (dmnToast) {
@@ -161,6 +165,35 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
       return () => clearTimeout(timer);
     }
   }, [dmnToast]);
+
+  const handleOpenCsvImporter = useCallback(async () => {
+    try {
+      if (modelerRef.current) {
+        const { xml } = await modelerRef.current.saveXML({ format: true });
+        setCsvImporterXml(xml || dmnXml);
+      } else {
+        setCsvImporterXml(dmnXml);
+      }
+      setIsCsvImporterOpen(true);
+    } catch (err) {
+      console.error('Failed to read DMN XML for CSV importer:', err);
+      setDmnToast({ message: 'Unable to open rate sheet CSV importer right now.', type: 'error' });
+    }
+  }, [modelerRef]);
+
+  const handleApplyCsvXml = useCallback(async (updatedXml: string, summary: string) => {
+    try {
+      setCurrentXml(updatedXml);
+      if (modelerRef.current) {
+        await modelerRef.current.importXML(updatedXml);
+      }
+      setIsCsvImporterOpen(false);
+      setDmnToast({ message: summary, type: 'success' });
+    } catch (err: any) {
+      console.error('Failed to apply imported CSV rules to DMN:', err);
+      setDmnToast({ message: 'Failed to apply CSV rules: ' + (err?.message || 'Invalid DMN XML'), type: 'error' });
+    }
+  }, [modelerRef]);
   const [isLayoutSnapshotsOpen, setIsLayoutSnapshotsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
@@ -170,7 +203,6 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
   const [currentXml, setCurrentXml] = useState<string>('');
   const [activeView, setActiveView] = useState<string>('drd');
   const [selectedRuleIssue, setSelectedRuleIssue] = useState<RuleIssue | null>(null);
-  const [isAiRuleModalOpen, setIsAiRuleModalOpen] = useState(false);
   const [isLintingEnabled, setIsLintingEnabled] = useState(true);
   const { validationErrors, setValidationErrors } = useValidation();
 
@@ -207,47 +239,12 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
     hasIssues,
     applySuggestion,
     injectSampleConflict,
-    autoResolveSafeIssues,
-    insertGeneratedRule
+    autoResolveSafeIssues
   } = useDmnRuleAnalysis({
     xml: currentXml || initialData || dmnXml,
     activeDecisionId,
     onXmlChange: handleXmlChange
   });
-
-  const activeTableDef = React.useMemo(() => {
-    if (!tables || tables.length === 0) return null;
-    if (activeDecisionId) {
-      return tables.find(t => t.decisionId === activeDecisionId) || tables[0];
-    }
-    return tables[0];
-  }, [tables, activeDecisionId]);
-
-  const aiHeaders = React.useMemo(() => {
-    if (!activeTableDef) return [];
-    return [
-      ...activeTableDef.inputs.map(i => ({ id: i.id, name: i.label || i.expression || i.id, type: 'input' as const })),
-      ...activeTableDef.outputs.map(o => ({ id: o.id, name: o.label || o.name || o.id, type: 'output' as const }))
-    ];
-  }, [activeTableDef]);
-
-  const aiExistingRules = React.useMemo(() => {
-    if (!activeTableDef) return [];
-    return activeTableDef.rules.map(r => {
-      const cells: Record<string, string> = {};
-      activeTableDef.inputs.forEach((inp, idx) => {
-        cells[inp.id] = r.inputs[idx] || '-';
-      });
-      activeTableDef.outputs.forEach((out, idx) => {
-        cells[out.id] = r.outputs[idx] || '""';
-      });
-      return { id: r.id, cells };
-    });
-  }, [activeTableDef]);
-
-  const handleApplyAiRule = async (cellsMap: Record<string, string>, description: string) => {
-    await insertGeneratedRule(cellsMap, description);
-  };
 
   // Inject visual warning indicators directly into decision table row numbers
   useDmnTableVisualWarnings({
@@ -1245,13 +1242,36 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
               onInjectSampleConflict={injectSampleConflict}
               onAutoResolveSafe={autoResolveSafeIssues}
               onOpenRulesPanel={() => setIsRulesPanelOpen(true)}
-              onOpenAiRuleGenerator={() => setIsAiRuleModalOpen(true)}
               onOpenDiff={handleOpenDiff}
               canEdit={canEdit}
             />
           )}
 
           <DiagramLockBanner layer="dmn" />
+
+          {/* Quick DMN Authoring Triggers */}
+          <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsFeelSandboxOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-semibold transition-colors cursor-pointer"
+              title="Open interactive FEEL expression sandbox with live validation"
+            >
+              <Code2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <span>FEEL Sandbox</span>
+            </button>
+            {canEdit && !isLocked && (
+              <button
+                type="button"
+                onClick={handleOpenCsvImporter}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-semibold transition-colors cursor-pointer"
+                title="Import carrier rate sheet CSV directly into DMN decision rules"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Import CSV Rates</span>
+              </button>
+            )}
+          </div>
 
           <div 
             ref={setContainerNode} 
@@ -1294,6 +1314,33 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
               <span className="text-xs font-semibold">{imageExportNotification.message}</span>
               <button
                 onClick={dismissImageExportNotification}
+                className="ml-2 text-white/70 hover:text-white text-xs font-bold px-1"
+                aria-label="Close notification"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* DMN Operational Feedback Toast */}
+          {dmnToast && (
+            <div className={`absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-full shadow-xl border backdrop-blur-md animate-fade-in pointer-events-auto ${
+              dmnToast.type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100'
+                : dmnToast.type === 'warning'
+                ? 'bg-amber-950/95 border-amber-500/50 text-amber-100'
+                : dmnToast.type === 'error'
+                ? 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+                : 'bg-slate-900/95 border-slate-700 text-slate-100'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${
+                dmnToast.type === 'success' ? 'bg-emerald-400' :
+                dmnToast.type === 'warning' ? 'bg-amber-400' :
+                dmnToast.type === 'error' ? 'bg-rose-400' : 'bg-blue-400'
+              }`} />
+              <span className="text-xs font-semibold">{dmnToast.message}</span>
+              <button
+                onClick={() => setDmnToast(null)}
                 className="ml-2 text-white/70 hover:text-white text-xs font-bold px-1"
                 aria-label="Close notification"
               >
@@ -1380,16 +1427,6 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
         tableAnalysis={activeTableAnalysis}
         onApplySuggestion={applySuggestion}
       />
-      <AiRuleGeneratorModal
-        isOpen={isAiRuleModalOpen}
-        onClose={() => setIsAiRuleModalOpen(false)}
-        decisionName={activeTableAnalysis?.decisionName || 'Decision Table'}
-        hitPolicy={activeTableAnalysis?.hitPolicy || 'FIRST'}
-        headers={aiHeaders}
-        existingRules={aiExistingRules}
-        onApplyRule={handleApplyAiRule}
-        initialPrompt="If origin is Asia and weight > 5000kg then priority is standard"
-      />
       {showHistory && (
         <HistoryPanel
           type="dmn"
@@ -1453,6 +1490,18 @@ export default function DmnTab({ isActive = true }: DmnTabProps = {}) {
           />
         </React.Suspense>
       )}
+      <React.Suspense fallback={null}>
+        <DmnRateSheetCsvImporterModal
+          isOpen={isCsvImporterOpen}
+          onClose={() => setIsCsvImporterOpen(false)}
+          dmnXml={csvImporterXml}
+          onApplyXml={handleApplyCsvXml}
+        />
+        <FeelSandboxModal
+          isOpen={isFeelSandboxOpen}
+          onClose={() => setIsFeelSandboxOpen(false)}
+        />
+      </React.Suspense>
       <FloatingNavControls onPan={handlePan} onResetZoom={handleResetZoom} onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} />
     </div>
   );

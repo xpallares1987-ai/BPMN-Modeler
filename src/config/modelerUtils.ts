@@ -19,6 +19,7 @@ import { useWorkspaceStore } from '../store/workspaceStore';
 import { safeApplyCanvasViewport, sanitizeViewbox, isCanvasContainerVisible } from '../lib/viewportUtils';
 import { ensureDmnDiagramLayout } from '../lib/dmnLayoutRecovery';
 import { verifyPayloadIntegrity } from '../lib/snapshotIntegrity';
+import { loadLocalModelDraft, saveLocalModelDraft } from '../lib/localDraftStorage';
 
 export { safeApplyCanvasViewport, sanitizeViewbox, isCanvasContainerVisible, ensureDmnDiagramLayout };
 
@@ -65,15 +66,17 @@ export const MODEL_FILE_METADATA: Record<ModelType, { extension: string; mimeTyp
 
 /**
  * Asynchronously loads the initial diagram or form payload for a given modeler tab.
- * Iterates through stored snapshots from newest to oldest, verifying each payload's
- * offline integrity checksum and structure, automatically skipping corrupted or
- * truncated IndexedDB records and falling back safely to the embedded template schema.
+ * Prioritizes verified `localStorage` auto-saved drafts whenever they are present and at least
+ * as fresh as the newest IndexedDB snapshot, then falls back cleanly to IndexedDB snapshots
+ * and finally the embedded default template schema.
  *
  * @param tab - Active modeler domain ('bpmn' | 'dmn' | 'form').
  * @param fallbackSchema - The default schema XML or JSON string.
  * @returns Resolves with the verified initial payload string.
  */
 export async function loadInitialModelData(tab: ModelType, fallbackSchema: string): Promise<string> {
+  const localDraft = loadLocalModelDraft(tab);
+
   try {
     const storeState = useWorkspaceStore.getState();
     const versionList = tab === 'bpmn'
@@ -83,7 +86,7 @@ export async function loadInitialModelData(tab: ModelType, fallbackSchema: strin
         : storeState.formVersions;
 
     if (!Array.isArray(versionList) || versionList.length === 0) {
-      return fallbackSchema;
+      return localDraft?.data ?? fallbackSchema;
     }
 
     for (const snapshot of versionList) {
@@ -101,6 +104,11 @@ export async function loadInitialModelData(tab: ModelType, fallbackSchema: strin
       });
 
       if (check.valid) {
+        const snapshotTs = typeof snapshot.timestamp === 'number' ? snapshot.timestamp : 0;
+        if (localDraft && localDraft.updatedAt >= snapshotTs) {
+          return localDraft.data;
+        }
+        saveLocalModelDraft(tab, payloadRecord.data, snapshotTs || Date.now());
         return payloadRecord.data;
       }
 
@@ -112,7 +120,7 @@ export async function loadInitialModelData(tab: ModelType, fallbackSchema: strin
     console.warn(`[modelerUtils] Failed to hydrate initial payload from IndexedDB for ${tab}:`, err);
   }
 
-  return fallbackSchema;
+  return localDraft?.data ?? fallbackSchema;
 }
 
 /**

@@ -38,9 +38,12 @@ import {
   PortOperationsThumbnail 
 } from '../illustrations/TemplateThumbnails';
 import { isSafeRasterDataUrl, sanitizeSvgMarkup } from '../../lib/uploadSanitizer';
+import { HomeSqliteCommandWidget } from './HomeSqliteCommandWidget';
+import UnifiedExecutiveOverview from './UnifiedExecutiveOverview';
 
 interface DashboardHomeProps {
   onSelectTemplate: (type: ModelType, data: string, name: string) => void;
+  onNavigateTab?: (tab: string) => void;
 }
 
 
@@ -136,7 +139,7 @@ const FeaturedCard: React.FC<FeaturedCardProps> = ({
   );
 };
 
-export default function DashboardHome({ onSelectTemplate }: DashboardHomeProps) {
+export default function DashboardHome({ onSelectTemplate, onNavigateTab }: DashboardHomeProps) {
   const user = { name: "Admin", role: "Admin" };
   const { t } = useTranslation();
   const [activeFilter, setActiveFilter] = useState<'all' | 'bpmn' | 'dmn' | 'form'>('all');
@@ -335,6 +338,12 @@ export default function DashboardHome({ onSelectTemplate }: DashboardHomeProps) 
               <span>DCSA, FIATA & Incoterms 2020 Compliant</span>
             </div>
           </div>
+
+          {/* UNIFIED EXECUTIVE OVERVIEW */}
+          <UnifiedExecutiveOverview onNavigateTab={(tab) => onNavigateTab?.(tab)} />
+
+          {/* LIVE SQLITE OPERATIONS WIDGET */}
+          <HomeSqliteCommandWidget />
 
           {/* FEATURED QUICK STARTER BANNER: BOOKING FLOW & BILL OF LADING */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -558,7 +567,7 @@ export default function DashboardHome({ onSelectTemplate }: DashboardHomeProps) 
                       
                       {valid ? (
                         <button 
-                          onClick={() => handleUseTemplate(template.type, template.data, template.name)}
+                          onClick={() => handleUseTemplate(template.type, template.data ?? '', template.name)}
                           className="w-full flex items-center justify-center space-x-1.5 py-2 bg-gray-900 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -596,7 +605,7 @@ export default function DashboardHome({ onSelectTemplate }: DashboardHomeProps) 
                         
                         <div className="space-y-1.5 mt-3">
                           <button 
-                            onClick={() => handleUseTemplate(template.type, template.data, template.name)}
+                            onClick={() => handleUseTemplate(template.type, template.data ?? '', template.name)}
                             className="w-full flex items-center justify-center space-x-1.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />

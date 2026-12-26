@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Tag, Tags, Plus, Puzzle, Hash, Copy, Check } from 'lucide-react';
 import { useWorkspaceStore, type WorkspaceState } from '../../../store/workspaceStore';
+import { createSecureToken } from '../../../lib/idUtils';
 
 const EMPTY_TAGS: string[] = [];
 
@@ -55,7 +56,7 @@ export default function TaggingAndIdSection({ activeTab }: TaggingAndIdSectionPr
 
   const generateId = () => {
     const prefix = activeTab === 'bpmn' ? 'Activity_' : activeTab === 'dmn' ? 'Decision_' : 'Field_';
-    const randomChars = Math.random().toString(36).substring(2, 9);
+    const randomChars = createSecureToken(7);
     setGeneratedId(`${prefix}${randomChars}`);
     setCopied(false);
   };

@@ -1,4 +1,4 @@
-import React, { useState, Suspense, useEffect } from 'react';
+import React, { useState, useCallback, Suspense, useEffect } from 'react';
 import MetadataPanel from './components/panels/Metadata/MetadataPanel';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
@@ -22,9 +22,12 @@ import { matchesShortcutBinding } from './lib/shortcutConflictUtils';
 import { subscribeToCrossTabUpdates } from './lib/workspaceCrossTabSync';
 import { runWithoutPersisting } from './store/workspacePersistence';
 import QuickStartTourModal from './components/modals/QuickStartTourModal';
-import SettingsModal from './components/modals/SettingsModal';
-import ShortcutsModal from './components/modals/ShortcutsModal';
-import ZipBundlePreviewModal from './components/modals/ZipBundlePreviewModal';
+const SettingsModal = React.lazy(() => import('./components/modals/SettingsModal'));
+const ShortcutsModal = React.lazy(() => import('./components/modals/ShortcutsModal'));
+const ZipBundlePreviewModal = React.lazy(() => import('./components/modals/ZipBundlePreviewModal'));
+const CrossLayerSplitPreviewModal = React.lazy(() =>
+  import('./components/layout/CrossLayerSplitPreviewModal').then((m) => ({ default: m.CrossLayerSplitPreviewModal }))
+);
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 
@@ -37,7 +40,6 @@ const InsightsTab = React.lazy(() => import('./components/tabs/InsightsTab'));
 const SimulationTab = React.lazy(() => import('./components/tabs/SimulationTab'));
 const DashboardHome = React.lazy(() => import('./components/layout/DashboardHome'));
 const GlobalOmniSearch = React.lazy(() => import('./components/shared/GlobalOmniSearch'));
-const LogisticsAiChatDrawer = React.lazy(() => import('./components/drawers/LogisticsAiChatDrawer'));
 
 function Loader() {
   useEffect(() => {
@@ -61,7 +63,7 @@ function Dashboard() {
   const [isPanelOpen, setIsPanelOpen] = useState(() => sessionStorage.getItem('isPanelOpen') !== 'false');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [isSplitPreviewOpen, setIsSplitPreviewOpen] = useState(false);
   const { setValidationErrors } = useValidation();
   const isSettingsOpen = useWorkspaceStore(state => state.isSettingsOpen);
   const setIsSettingsOpen = useWorkspaceStore(state => state.setIsSettingsOpen);
@@ -75,26 +77,26 @@ function Dashboard() {
   const crossTabPresence = useCrossTabPresence(activeTab);
   useBrowserUnloadGuard();
 
-  // Requirement 3: Guías Visuales de Cuadrícula Reactivas con Zoom Dinámico (Infinite Dot Grid)
-  // Multiplies the base 20px dot grid size by the active modeler tab's viewport zoom factor
+  // Reactive zoom-aware infinite dot grid: scales the base 20px grid by the active modeler zoom factor
   const activeZoom = (activeTab === 'bpmn' || activeTab === 'dmn' || activeTab === 'form')
     ? (tabViewports[activeTab as 'bpmn' | 'dmn' | 'form']?.zoom || 1)
     : 1;
   const dynamicGridSize = Math.max(8, Math.min(80, Math.round(20 * activeZoom)));
   const dotColor = snapToGrid ? 'var(--dot-color-active, #818cf8)' : 'var(--dot-color, #cbd5e1)';
 
-  
-  const switchTab = (tab: string) => {
-    if (tab !== activeTab) {
-      window.dispatchEvent(
-        new CustomEvent(BEFORE_TAB_SWITCH_EVENT, { detail: { from: activeTab, to: tab } })
-      );
-    }
+  const switchTab = useCallback((tab: string) => {
+    setActiveTab((prevTab) => {
+      if (tab !== prevTab) {
+        window.dispatchEvent(
+          new CustomEvent(BEFORE_TAB_SWITCH_EVENT, { detail: { from: prevTab, to: tab } })
+        );
+      }
+      return tab;
+    });
     sessionStorage.setItem('activeTab', tab);
-    setActiveTab(tab);
-    setVisitedTabs(prev => new Set(prev).add(tab));
+    setVisitedTabs(prev => (prev.has(tab) ? prev : new Set(prev).add(tab)));
     setValidationErrors([]); // Reset errors until new tab reports
-  };
+  }, [setValidationErrors]);
 
   React.useEffect(() => {
     const handleOpenShortcuts = () => setIsShortcutsOpen(true);
@@ -119,7 +121,7 @@ function Dashboard() {
       window.removeEventListener('open-shortcuts', handleOpenShortcuts);
       window.removeEventListener('navigate-to-tab', handleNavigateToTab);
     };
-  }, [setIsShortcutsOpen, activeTab]);
+  }, [setIsShortcutsOpen, switchTab]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -210,24 +212,35 @@ function Dashboard() {
 
   return (
     <div className="flex flex-col h-screen w-full overflow-hidden bg-[#F8F9FA] dark:bg-gray-900 text-[#202124] dark:text-gray-100 font-sans">
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        defaultSection={settingsSection}
-      />
-      <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
-      <ZipBundlePreviewModal />
       <Suspense fallback={null}>
-        <LogisticsAiChatDrawer
-          isOpen={isAiChatOpen}
-          onClose={() => setIsAiChatOpen(false)}
-          activeTab={activeTab}
-        />
+        {isSettingsOpen && (
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            defaultSection={settingsSection}
+          />
+        )}
+        {isShortcutsOpen && (
+          <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+        )}
+        <ZipBundlePreviewModal />
+        {isSplitPreviewOpen && (
+          <CrossLayerSplitPreviewModal
+            isOpen={isSplitPreviewOpen}
+            onClose={() => setIsSplitPreviewOpen(false)}
+            onNavigateTab={switchTab}
+          />
+        )}
       </Suspense>
       {!isFullscreen && (
         <>
           <Suspense fallback={null}>
-            <GlobalOmniSearch isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} switchTab={switchTab} />
+            <GlobalOmniSearch
+              isOpen={isSearchOpen}
+              onClose={() => setIsSearchOpen(false)}
+              switchTab={switchTab}
+              onOpenSplitPreview={() => setIsSplitPreviewOpen(true)}
+            />
           </Suspense>
           <Header 
           activeTab={activeTab} 
@@ -238,7 +251,7 @@ function Dashboard() {
             setIsPanelOpen(newVal);
             sessionStorage.setItem('isPanelOpen', String(newVal));
           }} 
-          onToggleAiChat={() => setIsAiChatOpen((prev) => !prev)}
+          onOpenSplitPreview={() => setIsSplitPreviewOpen(true)}
           crossTabPresence={crossTabPresence}
           />
           <WorkspaceHealthBanners />
@@ -254,8 +267,9 @@ function Dashboard() {
       >
         <button
           onClick={() => setIsFullscreen(!isFullscreen)}
-          className="absolute bottom-6 left-6 z-50 p-2.5 bg-white border border-gray-200 rounded-full shadow-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          className="absolute bottom-6 left-6 z-50 p-2.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-md text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
           title={isFullscreen ? "Exit Focus Mode" : "Enter Focus Mode"}
+          aria-label={isFullscreen ? "Exit Focus Mode" : "Enter Focus Mode"}
         >
           {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
         </button>
@@ -281,43 +295,57 @@ function Dashboard() {
             <Suspense fallback={<Loader />}>
               {activeTab === 'dashboard' && (
                 <div className="w-full h-full">
-                  <DashboardHome onSelectTemplate={(type, data, name) => {
-                    if (visitedTabs.has(type)) {
-                      window.dispatchEvent(new CustomEvent('restore-version', {
-                        detail: { tab: type, version: { data, description: name || 'Template' } }
-                      }));
-                    } else if (type === 'bpmn' || type === 'dmn' || type === 'form') {
-                      useWorkspaceStore.getState().queueTemplateLoad(type, data, name);
-                    }
-                    switchTab(type);
-                  }} />
+                  <ErrorBoundary label="Dashboard" onGoHome={() => switchTab('dashboard')}>
+                    <DashboardHome
+                      onNavigateTab={switchTab}
+                      onSelectTemplate={(type, data, name) => {
+                      if (visitedTabs.has(type)) {
+                        window.dispatchEvent(new CustomEvent('restore-version', {
+                          detail: { tab: type, version: { data, description: name || 'Template' } }
+                        }));
+                      } else if (type === 'bpmn' || type === 'dmn' || type === 'form') {
+                        useWorkspaceStore.getState().queueTemplateLoad(type, data, name);
+                      }
+                      switchTab(type);
+                    }} />
+                  </ErrorBoundary>
                 </div>
               )}
               {activeTab === 'insights' && (
                 <div className="w-full h-full">
-                  <InsightsTab />
+                  <ErrorBoundary label="Insights & SLA Analytics" onGoHome={() => switchTab('dashboard')}>
+                    <InsightsTab />
+                  </ErrorBoundary>
                 </div>
               )}
               {activeTab === 'simulation' && (
                 <div className="w-full h-full">
-                  <SimulationTab />
+                  <ErrorBoundary label="Simulation & Freight Ops" onGoHome={() => switchTab('dashboard')}>
+                    <SimulationTab />
+                  </ErrorBoundary>
                 </div>
               )}
 
               {/* Independent modelers with isolated undo/redo stacks kept alive */}
               {visitedTabs.has('bpmn') && (
                 <div className={`w-full h-full ${activeTab === 'bpmn' ? 'block' : 'hidden'}`}>
-                  <BpmnTab isActive={activeTab === 'bpmn'} />
+                  <ErrorBoundary label="BPMN Modeler" onGoHome={() => switchTab('dashboard')}>
+                    <BpmnTab isActive={activeTab === 'bpmn'} />
+                  </ErrorBoundary>
                 </div>
               )}
               {visitedTabs.has('dmn') && (
                 <div className={`w-full h-full ${activeTab === 'dmn' ? 'block' : 'hidden'}`}>
-                  <DmnTab isActive={activeTab === 'dmn'} />
+                  <ErrorBoundary label="DMN Decision Modeler" onGoHome={() => switchTab('dashboard')}>
+                    <DmnTab isActive={activeTab === 'dmn'} />
+                  </ErrorBoundary>
                 </div>
               )}
               {visitedTabs.has('form') && (
                 <div className={`w-full h-full ${activeTab === 'form' ? 'block' : 'hidden'}`}>
-                  <FormTab isActive={activeTab === 'form'} />
+                  <ErrorBoundary label="Form Builder" onGoHome={() => switchTab('dashboard')}>
+                    <FormTab isActive={activeTab === 'form'} />
+                  </ErrorBoundary>
                 </div>
               )}
             </Suspense>
@@ -325,7 +353,7 @@ function Dashboard() {
         </div>
 
         {isWorkspaceHydrated && activeTab !== 'dashboard' && (
-          <ErrorBoundary>
+          <ErrorBoundary label="Metadata Panel">
             <MetadataPanel activeTab={activeTab} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} />
           </ErrorBoundary>
         )}

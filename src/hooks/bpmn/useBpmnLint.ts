@@ -129,7 +129,7 @@ export function useBpmnLint(modelerRef: any, isEnabled: boolean) {
         const incoming = element.incoming || [];
         const outgoing = element.outgoing || [];
         
-        let issue = null;
+        let issue: string | null = null;
         let severity = 'warning';
         let category: 'flow' | 'naming' | 'gateway' | 'event' | 'general' = 'general';
 

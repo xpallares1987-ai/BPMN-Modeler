@@ -368,9 +368,9 @@ export function generateScenariosFromRules(table: DmnDecisionTableDef): BatchSce
     const preset = generatePresetFromRule(table, idx);
     const expectedOutputs: Record<string, string> = {};
 
-    table.outputs.forEach(out => {
+    table.outputs.forEach((out, outIdx) => {
       const key = out.label || out.name || out.id;
-      const rawOutVal = rule.outputs[key];
+      const rawOutVal = rule.outputs[outIdx];
       if (rawOutVal !== undefined && rawOutVal !== '-') {
         expectedOutputs[key] = rawOutVal.replace(/^["']|["']$/g, '');
       }
@@ -428,9 +428,8 @@ export function generateBatchTemplateCsv(
         row.push(preset[inp.id] || '');
       });
 
-      table.outputs.forEach(out => {
-        const key = out.label || out.name || out.id;
-        const val = rule.outputs[key] || '';
+      table.outputs.forEach((_out, outIdx) => {
+        const val = rule.outputs[outIdx] || '';
         row.push(val.replace(/^["']|["']$/g, ''));
       });
 

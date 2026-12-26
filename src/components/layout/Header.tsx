@@ -21,13 +21,19 @@ import {
   SaveAll,
   Users,
   Lock,
-  Unlock
+  Unlock,
+  Columns2,
+  HelpCircle,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from '../../context/ThemeContext';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useTranslation } from 'react-i18next';
 import { exportVersionBundleZip } from '../../lib/bulkExport';
+import { resolveActiveModelContent } from '../../lib/activeModelResolver';
+import { dmnXml as defaultDmnXml } from '../../data/schemas';
+import { compileExecutiveSummaryData, exportExecutiveSummaryPdf } from '../../lib/executiveSummaryPdf';
 import {
   SAVE_ALL_DIRTY_BINDING_ID,
   SAVE_ALL_DIRTY_LAYERS_EVENT,
@@ -45,6 +51,7 @@ interface HeaderProps {
   isPanelOpen: boolean;
   setIsPanelOpen: (isOpen: boolean) => void;
   onToggleAiChat?: () => void;
+  onOpenSplitPreview?: () => void;
   crossTabPresence?: CrossTabPresenceState;
 }
 
@@ -54,6 +61,7 @@ export default function Header({
   isPanelOpen, 
   setIsPanelOpen,
   onToggleAiChat,
+  onOpenSplitPreview,
   crossTabPresence
 }: HeaderProps) {
   const { validationErrors } = useValidation();
@@ -209,6 +217,35 @@ export default function Header({
       });
     } finally {
       setIsExportingBundle(false);
+    }
+  };
+
+  const [isExportingBriefing, setIsExportingBriefing] = useState(false);
+  const handleExportBriefingPdf = async () => {
+    if (isExportingBriefing) return;
+    setIsExportingBriefing(true);
+    try {
+      const ws = useWorkspaceStore.getState();
+      const dmnResolved = await resolveActiveModelContent('dmn', ws.dmnVersions, defaultDmnXml);
+      const report = compileExecutiveSummaryData({
+        dmnXml: dmnResolved.content,
+        dmnVersions: ws.dmnVersions,
+        bpmnVersions: ws.bpmnVersions,
+        authorName: currentProject.name,
+      });
+      const fileName = exportExecutiveSummaryPdf(report);
+      setDeployToast({
+        type: 'success',
+        message: `Generated Executive Briefing PDF: ${fileName}`,
+      });
+    } catch (err) {
+      console.error('Failed to generate briefing PDF:', err);
+      setDeployToast({
+        type: 'error',
+        message: 'Could not generate Executive Briefing PDF.',
+      });
+    } finally {
+      setIsExportingBriefing(false);
     }
   };
 
@@ -669,11 +706,47 @@ export default function Header({
         <button
           id="header-shortcuts-button"
           onClick={() => setIsShortcutsOpen(true)}
-          className="p-1.5 rounded transition-colors border bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400"
+          className="p-1.5 rounded transition-colors border bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
           title="Keyboard Shortcuts (Shift+?)"
           aria-label="Open Keyboard Shortcuts Guide"
         >
           <Keyboard className="w-5 h-5" />
+        </button>
+
+        {onOpenSplitPreview && (
+          <button
+            id="header-split-preview-button"
+            type="button"
+            onClick={onOpenSplitPreview}
+            className="p-1.5 rounded transition-colors border bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+            title="Split-Screen Preview (Form ↔ DMN ↔ BPMN)"
+            aria-label="Open Split-Screen Live Preview"
+          >
+            <Columns2 className="w-5 h-5" />
+          </button>
+        )}
+
+        <button
+          id="header-briefing-pdf-button"
+          type="button"
+          disabled={isExportingBriefing}
+          onClick={() => void handleExportBriefingPdf()}
+          className="p-1.5 rounded transition-colors border bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer disabled:opacity-50"
+          title="Export Print-Ready Executive Briefing PDF"
+          aria-label="Export Executive Briefing PDF"
+        >
+          {isExportingBriefing ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileText className="w-5 h-5" />}
+        </button>
+
+        <button
+          id="header-guided-tour-button"
+          type="button"
+          onClick={() => useWorkspaceStore.getState().setHasSeenTour(false)}
+          className="p-1.5 rounded transition-colors border bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+          title="Guided Tour & Sample Scenarios"
+          aria-label="Open Guided Tour"
+        >
+          <HelpCircle className="w-5 h-5" />
         </button>
 
         {onToggleAiChat && (

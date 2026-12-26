@@ -3,6 +3,8 @@ import { db } from '../../lib/db';
 import { getNextVersionIdentifier } from '../../lib/versionUtils';
 import { computePayloadChecksum } from '../../lib/snapshotIntegrity';
 import { broadcastWorkspaceUpdate } from '../../lib/workspaceCrossTabSync';
+import { saveLocalModelDraft } from '../../lib/localDraftStorage';
+import { createSecureUuid } from '../../lib/idUtils';
 import {
   isQuotaExceededError,
   notifyStorageQuotaExceeded,
@@ -41,10 +43,7 @@ export const createVersionHistorySlice: WorkspaceSliceCreator<VersionHistorySlic
   },
   autoPruneLog: [],
   recordAutoPruneRun: (entry) => {
-    const id =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `prune-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+    const id = createSecureUuid();
     const nextEntry: AutoPruneLogEntry = {
       id,
       ...entry,
@@ -68,10 +67,7 @@ export const createVersionHistorySlice: WorkspaceSliceCreator<VersionHistorySlic
     viewport,
     version
   ) => {
-    const id =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `snap-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    const id = createSecureUuid();
     const checksum = computePayloadChecksum(data);
     const payloadLength = data.length;
 
@@ -107,6 +103,7 @@ export const createVersionHistorySlice: WorkspaceSliceCreator<VersionHistorySlic
         : undefined,
     };
 
+    saveLocalModelDraft(type, data, newVersion.timestamp);
     set({ syncStatus: 'saving', isAutoSaving: true });
     db.payloads
       .put({ id, data, checksum, payloadLength })

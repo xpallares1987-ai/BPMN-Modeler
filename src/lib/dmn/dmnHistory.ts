@@ -1,4 +1,5 @@
 import { DmnEvaluationSummary } from './dmnEvaluator';
+import { createSecureId } from '../idUtils';
 
 export interface DmnHistoryEntry {
   id: string;
@@ -112,7 +113,7 @@ export function recordHistoryEntry(
   }
 
   const newEntry: DmnHistoryEntry = {
-    id: `eval-hist-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    id: createSecureId('eval-hist', 6),
     timestamp: Date.now(),
     tableId: params.tableId,
     decisionId: params.decisionId,

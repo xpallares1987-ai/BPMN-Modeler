@@ -5,6 +5,7 @@ import { useWorkspaceStore } from '../store/workspaceStore';
 import { bpmnXml as defaultBpmnXml, dmnXml as defaultDmnXml, formJson as defaultFormJson } from '../data/schemas';
 import { VersionSnapshot } from './storage';
 import { resolveActiveModelContent } from './activeModelResolver';
+import { validateCrossLayerContract } from './crossLayerValidator';
 
 export interface BundleExportResult {
   fileName: string;
@@ -91,6 +92,7 @@ function buildHandoffReadme(manifest: any): string {
     '1. Drag and drop `models/process.bpmn`, `models/decisions.dmn`, or `models/form.json` onto their respective canvases to resume modeling.',
     '2. Inspect `manifest.json` for semantic version history, tags, authors, and metadata.',
     '3. Inspect `resources/resource-allocations.json` for full vessel/container/fleet assignments.',
+    '4. Inspect `validation/contract-validation.json` for cross-layer Form -> DMN -> BPMN binding checks and readiness score.',
     '',
   ];
   return lines.join('\n');
@@ -130,6 +132,17 @@ export async function exportVersionBundleZip(options?: {
   addTextFile('models/process.bpmn', bpmnResolved.content);
   addTextFile('models/decisions.dmn', dmnResolved.content);
   addTextFile('models/form.json', formResolved.content);
+
+  try {
+    const contractReport = validateCrossLayerContract(
+      formResolved.content,
+      dmnResolved.content,
+      bpmnResolved.content
+    );
+    addTextFile('validation/contract-validation.json', JSON.stringify(contractReport, null, 2));
+  } catch (err) {
+    console.warn('[bulkExport] Could not compute cross-layer validation:', err);
+  }
 
   const svgPreview = await renderBpmnSvg(bpmnResolved.content);
   if (svgPreview) {

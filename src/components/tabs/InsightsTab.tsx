@@ -9,11 +9,22 @@ import ErrorBoundary from '../layout/ErrorBoundary';
 import { XMLValidator } from 'fast-xml-parser';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../lib/db';
-import { AlertCircle, CheckCircle, FileCode2, Activity, Layers, Hash, BarChart2, X, FileJson, TrendingUp, FileDown, Check } from 'lucide-react';
+import { AlertCircle, CheckCircle, FileCode2, Activity, Layers, Hash, BarChart2, X, FileJson, TrendingUp, FileDown, Check, Database, RefreshCw } from 'lucide-react';
 import LeadTimeDistributionChart from '../charts/LeadTimeDistributionChart';
 import ResourceAllocationChart from '../charts/ResourceAllocationChart';
 import ThroughputChart from '../charts/ThroughputChart';
 import { ExecutiveSummaryPreview } from '../insights/ExecutiveSummaryPreview';
+import { SqliteHistoricalComparisonPanel } from '../insights/SqliteHistoricalComparisonPanel';
+import { CrossLayerValidatorPanel } from '../insights/CrossLayerValidatorPanel';
+import { CarrierSlaScorecard } from '../insights/CarrierSlaScorecard';
+import {
+  InsightsDrilldownBar,
+  type InsightsDrilldownFilters,
+} from '../insights/InsightsDrilldownBar';
+import {
+  listSimulationRunsFromSqlite,
+  type SqliteSimulationRunDetail,
+} from '../../lib/sqlitePersistence';
 import {
   compileExecutiveSummaryData,
   exportExecutiveSummaryPdf,
@@ -35,6 +46,7 @@ function XmlViewerModal({ xml, errorLine, onClose }: { xml: string, errorLine: n
   useEffect(() => {
     if (!containerRef.current) return;
     import('bpmn-js/lib/NavigatedViewer').then(({ default: BpmnViewer }) => {
+      if (!containerRef.current) return;
       viewerRef.current = new BpmnViewer({ container: containerRef.current });
       viewerRef.current.importXML(xml).then(() => {
       const canvas = viewerRef.current.get('canvas');
@@ -80,19 +92,18 @@ function XmlViewerModal({ xml, errorLine, onClose }: { xml: string, errorLine: n
 
   return (
     <div className="fixed inset-0 z-[100] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-6">
-      <div className="bg-white w-full max-w-5xl h-[90vh] rounded-xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="h-16 px-6 border-b border-gray-100 flex items-center justify-between bg-white flex-shrink-0">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-5xl h-[90vh] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden">
+        <div className="h-16 px-6 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 flex-shrink-0">
           <div className="flex items-center gap-3">
-             <FileJson className="w-5 h-5 text-gray-500" />
-             <h2 className="text-lg font-bold text-gray-800">XML Source Viewer</h2>
+             <FileJson className="w-5 h-5 text-gray-500 dark:text-slate-400" />
+             <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100">XML Source Viewer</h2>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-colors text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100">
             <X className="w-5 h-5" />
           </button>
         </div>
         
-        <div className="h-1/2 relative bg-gray-50 border-b border-gray-200">
-           <style dangerouslySetInnerHTML={{__html: `.highlight-error .djs-visual > * { stroke: #ef4444 !important; stroke-width: 4px !important; fill: rgba(239, 68, 68, 0.1) !important; }`}} />
+        <div className="h-1/2 relative bg-gray-50 dark:bg-slate-950 border-b border-gray-200 dark:border-slate-800">
            <div ref={containerRef} className="absolute inset-0" />
         </div>
 
@@ -132,6 +143,7 @@ function HeatmapViewer({ xml }: { xml: string }) {
     if (!containerRef.current) return;
     const load = async () => {
       const { default: BpmnViewer } = await import('bpmn-js/lib/NavigatedViewer');
+      if (!containerRef.current) return;
       viewerRef.current = new BpmnViewer({ container: containerRef.current });
       if (!xml) return;
       try {
@@ -176,7 +188,7 @@ function HeatmapViewer({ xml }: { xml: string }) {
 
 export default function InsightsTab() {
   const [data, setData] = useState<{name: string, transitTime: number}[]>([]);
-  const [activeView, setActiveView] = useState<'executive' | 'metrics' | 'compare' | 'changes' | 'validation' | 'summary' | 'heatmap'>('executive');
+  const [activeView, setActiveView] = useState<'executive' | 'metrics' | 'contract' | 'compare' | 'changes' | 'validation' | 'summary' | 'heatmap'>('executive');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [lastExportedPdfName, setLastExportedPdfName] = useState<string | null>(null);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
@@ -190,12 +202,135 @@ export default function InsightsTab() {
   const [summaryData, setSummaryData] = useState<{ totalTasks: number; subProcessAvgComplexity: number; elementTypes: { name: string; count: number }[], error?: string } | null>(null);
   const [xmlViewerData, setXmlViewerData] = useState<{xml: string, errorLine: number} | null>(null);
 
-  // Live webhook metrics states
-  const [distributionData, setDistributionData] = useState<{range: string, count: number}[]>([]);
-  const [resourceData, setResourceData] = useState<{actor: string, allocated: number, capacity: number}[]>([]);
-  const [throughputData, setThroughputData] = useState<{month: string, expected: number, actual: number, bottleneckTask?: string}[]>([]);
+  // Live local SQLite WASM telemetry states & interactive drilldown filters
+  const [sqliteRuns, setSqliteRuns] = useState<SqliteSimulationRunDetail[]>([]);
+  const [isLoadingSqliteRuns, setIsLoadingSqliteRuns] = useState(false);
+  const [drilldownFilters, setDrilldownFilters] = useState<InsightsDrilldownFilters>({
+    carrier: 'ALL',
+    tradeLane: 'ALL',
+    equipment: 'ALL',
+  });
 
-  
+  const hasActiveDrilldown =
+    drilldownFilters.carrier !== 'ALL' ||
+    drilldownFilters.tradeLane !== 'ALL' ||
+    drilldownFilters.equipment !== 'ALL';
+
+  const logisticsResources = useWorkspaceStore(state => state.logisticsResources);
+  const taskResourceAssignments = useWorkspaceStore(state => state.taskResourceAssignments);
+  const sqliteLastSyncedAt = useWorkspaceStore(state => state.sqliteStats?.lastSyncedAt ?? null);
+
+  const loadLocalSqliteMetrics = useCallback(async () => {
+    setIsLoadingSqliteRuns(true);
+    try {
+      const runs = await listSimulationRunsFromSqlite(60);
+      setSqliteRuns(runs);
+    } catch (err) {
+      console.warn('[InsightsTab] Failed to read SQLite simulation runs:', err);
+    } finally {
+      setIsLoadingSqliteRuns(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLocalSqliteMetrics();
+  }, [loadLocalSqliteMetrics, sqliteLastSyncedAt]);
+
+  // Apply Carrier, Trade Lane, and Equipment Type (20DC / 40DC / 40HC / LCL) drilldown filters
+  const filteredSqliteRuns = useMemo(() => {
+    return sqliteRuns.filter((run) => {
+      if (drilldownFilters.carrier !== 'ALL' && run.carrier !== drilldownFilters.carrier) {
+        return false;
+      }
+      if (drilldownFilters.tradeLane !== 'ALL' && run.trade_lane !== drilldownFilters.tradeLane) {
+        return false;
+      }
+      if (drilldownFilters.equipment !== 'ALL' && run.equipment_type !== drilldownFilters.equipment) {
+        return false;
+      }
+      return true;
+    });
+  }, [sqliteRuns, drilldownFilters]);
+
+  // Derive LeadTimeDistributionChart data aggregated across all filtered SQLite runs
+  const distributionData = useMemo(() => {
+    const runsWithBins = filteredSqliteRuns.filter((r) => Array.isArray(r.bins) && r.bins.length > 0);
+    if (runsWithBins.length === 1) {
+      return runsWithBins[0].bins.map((b) => ({ range: b.range, count: b.count }));
+    }
+    if (runsWithBins.length > 1) {
+      const aggregated = new Map<string, { minDay: number; count: number }>();
+      runsWithBins.forEach((run) => {
+        run.bins.forEach((b) => {
+          const match = b.range.match(/^(\d+)/);
+          const minDay = match ? Number(match[1]) : 0;
+          const prev = aggregated.get(b.range);
+          if (prev) {
+            prev.count += b.count;
+          } else {
+            aggregated.set(b.range, { minDay, count: b.count });
+          }
+        });
+      });
+      return Array.from(aggregated.entries())
+        .sort((a, b) => a[1].minDay - b[1].minDay)
+        .slice(0, 14)
+        .map(([range, info]) => ({ range, count: info.count }));
+    }
+    if (filteredSqliteRuns.length > 0) {
+      const buckets = new Map<string, number>();
+      filteredSqliteRuns.forEach((r) => {
+        const floor = Math.floor(r.p90_days / 5) * 5;
+        const label = `${floor}-${floor + 5}d`;
+        buckets.set(label, (buckets.get(label) || 0) + 1);
+      });
+      return Array.from(buckets.entries()).map(([range, count]) => ({ range, count }));
+    }
+    return [];
+  }, [filteredSqliteRuns]);
+
+  // Derive ResourceAllocationChart data directly from workspace logisticsResources & BPMN task assignments
+  const resourceData = useMemo(() => {
+    const countsByResource = new Map<string, number>();
+    Object.values(taskResourceAssignments || {}).forEach((assignment) => {
+      if (assignment && Array.isArray(assignment.resourceIds)) {
+        assignment.resourceIds.forEach((resId) => {
+          if (resId) countsByResource.set(resId, (countsByResource.get(resId) || 0) + 1);
+        });
+      }
+    });
+    return (logisticsResources || []).slice(0, 8).map((res) => {
+      const assigned = countsByResource.get(res.id) || 1;
+      const cap = Math.max(assigned + 2, typeof res.capacityTeu === 'number' && res.capacityTeu > 0 ? Math.min(20, Math.round(res.capacityTeu)) : 6);
+      return {
+        actor: res.name.length > 18 ? `${res.name.slice(0, 17)}…` : res.name,
+        allocated: assigned,
+        capacity: cap,
+      };
+    });
+  }, [logisticsResources, taskResourceAssignments]);
+
+  // Derive ThroughputChart (Expected SLA vs Actual P90) directly from chronological filtered SQLite runs
+  const throughputData = useMemo(() => {
+    return [...filteredSqliteRuns]
+      .slice(0, 12)
+      .reverse()
+      .map((run, idx) => ({
+        month: `#${idx + 1} ${run.carrier.split(' ')[0]} (${run.equipment_type})`,
+        expected: Number(run.sla_target_days.toFixed(1)),
+        actual: Number(run.p90_days.toFixed(1)),
+        bottleneckTask: `${run.trade_lane} · ${run.top_bottleneck}`,
+      }));
+  }, [filteredSqliteRuns]);
+
+  // Filter DMN transit chart when a specific carrier drilldown is selected
+  const filteredDmnTransitData = useMemo(() => {
+    if (drilldownFilters.carrier === 'ALL') return data;
+    const carrierLower = drilldownFilters.carrier.toLowerCase();
+    const matches = data.filter((d) => d.name.toLowerCase().includes(carrierLower));
+    return matches.length > 0 ? matches : data;
+  }, [data, drilldownFilters.carrier]);
+
   const containerCurrentRef = useRef<HTMLDivElement>(null);
   const containerDeployedRef = useRef<HTMLDivElement>(null);
   const viewerA = useRef<any>(null);
@@ -210,9 +345,18 @@ export default function InsightsTab() {
   const dmnVersions = useWorkspaceStore(state => state.dmnVersions);
   const latestDmnId = dmnVersions.length > 0 ? dmnVersions[0].id : null;
 
-  const latestBpmnPayload = useLiveQuery(() => latestBpmnId ? db.payloads.get(latestBpmnId) : Promise.resolve(null), [latestBpmnId]);
-  const deployedBpmnPayload = useLiveQuery(() => deployedBpmnId ? db.payloads.get(deployedBpmnId) : Promise.resolve(null), [deployedBpmnId]);
-  const latestDmnPayload = useLiveQuery(() => latestDmnId ? db.payloads.get(latestDmnId) : Promise.resolve(null), [latestDmnId]);
+  const latestBpmnPayload = useLiveQuery(
+    async () => (latestBpmnId ? (await db.payloads.get(latestBpmnId)) ?? null : null),
+    [latestBpmnId]
+  );
+  const deployedBpmnPayload = useLiveQuery(
+    async () => (deployedBpmnId ? (await db.payloads.get(deployedBpmnId)) ?? null : null),
+    [deployedBpmnId]
+  );
+  const latestDmnPayload = useLiveQuery(
+    async () => (latestDmnId ? (await db.payloads.get(latestDmnId)) ?? null : null),
+    [latestDmnId]
+  );
 
   const bpmnData = latestBpmnId && latestBpmnPayload === undefined ? undefined : (latestBpmnPayload?.data || bpmnXml);
   const deployedBpmnData = deployedBpmnId && deployedBpmnPayload === undefined ? undefined : (deployedBpmnPayload?.data || bpmnXml);
@@ -350,7 +494,8 @@ export default function InsightsTab() {
       if (!workerRef.current) return;
       
       try {
-        let canvasA, canvasB;
+        let canvasA: { addMarker: (id: string, cls: string) => void; zoom: (mode: string, center?: string) => void } | undefined;
+        let canvasB: { addMarker: (id: string, cls: string) => void; zoom: (mode: string, center?: string) => void } | undefined;
         if (activeView === 'compare') {
           if (!containerDeployedRef.current || !containerCurrentRef.current) return;
           containerDeployedRef.current.innerHTML = '';
@@ -365,7 +510,7 @@ export default function InsightsTab() {
         }
         
         const reqId = Date.now().toString();
-        const handler = (e) => {
+        const handler = (e: MessageEvent) => {
           if (e.data.id === reqId) {
              workerRef.current?.removeEventListener('message', handler);
              if (e.data.error) {
@@ -376,10 +521,10 @@ export default function InsightsTab() {
              
              if (activeView === 'compare' && canvasA && canvasB) {
                let cAdded=0, cRemoved=0, cChanged=0;
-               removed.forEach((id) => { try { canvasA.addMarker(id, 'diff-removed'); cRemoved++; } catch(e){} });
-               added.forEach((id) => { try { canvasB.addMarker(id, 'diff-added'); cAdded++; } catch(e){} });
-               changed.forEach((id) => { try { canvasA.addMarker(id, 'diff-changed'); } catch(e){}; try { canvasB.addMarker(id, 'diff-changed'); cChanged++; } catch(e){} });
-               layoutChanged.forEach((id) => { try { canvasA.addMarker(id, 'diff-layout'); } catch(e){}; try { canvasB.addMarker(id, 'diff-layout'); } catch(e){} });
+               removed.forEach((id: string) => { try { canvasA!.addMarker(id, 'diff-removed'); cRemoved++; } catch {} });
+               added.forEach((id: string) => { try { canvasB!.addMarker(id, 'diff-added'); cAdded++; } catch {} });
+               changed.forEach((id: string) => { try { canvasA!.addMarker(id, 'diff-changed'); } catch {}; try { canvasB!.addMarker(id, 'diff-changed'); cChanged++; } catch {} });
+               layoutChanged.forEach((id: string) => { try { canvasA!.addMarker(id, 'diff-layout'); } catch {}; try { canvasB!.addMarker(id, 'diff-layout'); } catch {} });
                canvasA.zoom('fit-viewport', 'auto');
                canvasB.zoom('fit-viewport', 'auto');
                setDiffStats({ added: cAdded, removed: cRemoved, changed: cChanged, addedDetails, removedDetails, changedDetails });
@@ -517,7 +662,15 @@ export default function InsightsTab() {
             onClick={() => setActiveView('metrics')}
             className={`text-sm font-semibold h-12 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${activeView === 'metrics' ? 'border-blue-600 text-blue-700 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'}`}
           >
-            DMN Rules Mapping
+            SQLite Analytics &amp; Runs
+          </button>
+          <button 
+            id="insights-tab-contract"
+            type="button"
+            onClick={() => setActiveView('contract')}
+            className={`text-sm font-semibold h-12 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${activeView === 'contract' ? 'border-blue-600 text-blue-700 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'}`}
+          >
+            Contract Audit
           </button>
           <button 
             type="button"
@@ -562,25 +715,67 @@ export default function InsightsTab() {
           />
         )}
 
+        {activeView === 'contract' && <CrossLayerValidatorPanel />}
+
         {activeView === 'metrics' && (
-          <div className="max-w-4xl w-full space-y-6">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-              <div className="flex justify-between items-center mb-6">
+          <div className="max-w-5xl w-full space-y-6">
+            <InsightsDrilldownBar
+              allRuns={sqliteRuns}
+              filteredRuns={filteredSqliteRuns}
+              filters={drilldownFilters}
+              onChangeFilters={setDrilldownFilters}
+              onRefreshRuns={() => void loadLocalSqliteMetrics()}
+              isLoading={isLoadingSqliteRuns}
+            />
+
+            <CarrierSlaScorecard
+              runs={filteredSqliteRuns}
+              onRefresh={() => void loadLocalSqliteMetrics()}
+            />
+
+            <SqliteHistoricalComparisonPanel
+              runs={filteredSqliteRuns}
+              totalRunCount={sqliteRuns.length}
+              hasActiveFilters={hasActiveDrilldown}
+              onClearFilters={() =>
+                setDrilldownFilters({ carrier: 'ALL', tradeLane: 'ALL', equipment: 'ALL' })
+              }
+              isLoading={isLoadingSqliteRuns}
+              onRefresh={() => void loadLocalSqliteMetrics()}
+            />
+
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-200 dark:border-slate-800">
+              <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-gray-800">Live Execution Metrics</h2>
-                  <p className="text-sm text-gray-500">Real-time data ingested from webhooks replacing static mock data.</p>
+                  <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100 flex items-center gap-2">
+                    <Database className="w-5 h-5 text-emerald-600" />
+                    <span>Live Local Execution Analytics</span>
+                  </h2>
+                  <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    SQLite WASM Telemetry · {filteredSqliteRuns.length} of {sqliteRuns.length} runs active
+                    {hasActiveDrilldown ? ' · Filtered slice' : ' · All lanes & equipment'}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-bold text-green-600 bg-green-50 px-3 py-1.5 rounded-full border border-green-200">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                  Listening for Webhooks
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void loadLocalSqliteMetrics()}
+                    className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
+                    title="Reload SQLite analytics"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingSqliteRuns ? 'animate-spin text-emerald-600' : ''}`} />
+                    <span>Refresh</span>
+                  </button>
                 </div>
               </div>
 
-              {(!distributionData.length && !resourceData.length && !throughputData.length && data.length === 0) ? (
-                <div className="h-80 flex items-center justify-center text-gray-400 flex-col gap-4">
+              {(!distributionData.length && !resourceData.length && !throughputData.length && filteredDmnTransitData.length === 0) ? (
+                <div className="h-64 flex items-center justify-center text-gray-400 flex-col gap-3">
                   <InsightsEmptySvg />
-                  <h3 className="text-lg font-bold text-gray-800">Waiting for Data</h3>
-                  <p className="text-sm text-gray-500 max-w-sm text-center">Post metrics to /api/webhooks/metrics to see live charts.</p>
+                  <h3 className="text-base font-bold text-gray-800 dark:text-slate-100">No Local Simulation Telemetry Yet</h3>
+                  <p className="text-xs text-gray-500 max-w-sm text-center">
+                    Click <strong>Log Multi-Lane Suite (6 Runs)</strong> above or run any simulation in the Simulation tab to populate live SQLite charts.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -588,12 +783,21 @@ export default function InsightsTab() {
                   {distributionData.length > 0 && <LeadTimeDistributionChart data={distributionData} />}
                   {resourceData.length > 0 && <ResourceAllocationChart data={resourceData} />}
                   
-                  {data.length > 0 && (
-                    <div className="mt-8 border-t border-gray-100 pt-6">
-                      <h3 className="text-md font-bold text-gray-800 mb-2">Estimated Transit Time Insights (DMN)</h3>
+                  {filteredDmnTransitData.length > 0 && (
+                    <div className="mt-8 border-t border-gray-100 dark:border-slate-800 pt-6">
+                      <div className="flex items-baseline justify-between gap-2 mb-2">
+                        <h3 className="text-md font-bold text-gray-800 dark:text-slate-100">
+                          Estimated Transit Time Insights (DMN)
+                        </h3>
+                        {drilldownFilters.carrier !== 'ALL' && (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            Filtered to carrier: {drilldownFilters.carrier}
+                          </span>
+                        )}
+                      </div>
                       <div className="h-80 w-full mt-4">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                          <BarChart data={filteredDmnTransitData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
                             <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#6B7280' }} axisLine={false} tickLine={false} />
                             <YAxis tick={{ fontSize: 12, fill: '#6B7280' }} axisLine={false} tickLine={false} />
@@ -615,46 +819,46 @@ export default function InsightsTab() {
 
         
         {activeView === 'heatmap' && (
-          <div className="max-w-7xl w-full h-full min-h-[600px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="h-16 px-6 border-b border-gray-100 flex items-center justify-between bg-white flex-shrink-0">
+          <div className="max-w-7xl w-full h-full min-h-[600px] flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden">
+            <div className="h-16 px-6 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold text-gray-800">Operational Cost Heatmap</h2>
-                <div className="text-xs font-medium text-gray-500 mt-0.5 space-x-3">
-                  <span className="text-green-600 font-bold">Automated / Low Cost</span>
-                  <span className="text-yellow-600 font-bold">Medium Cost</span>
-                  <span className="text-red-600 font-bold">Manual / High Cost</span>
+                <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100">Operational Cost Heatmap</h2>
+                <div className="text-xs font-medium text-gray-500 dark:text-slate-400 mt-0.5 space-x-3">
+                  <span className="text-green-600 dark:text-emerald-400 font-bold">Automated / Low Cost</span>
+                  <span className="text-yellow-600 dark:text-amber-400 font-bold">Medium Cost</span>
+                  <span className="text-red-600 dark:text-rose-400 font-bold">Manual / High Cost</span>
                 </div>
               </div>
             </div>
-            <div className="flex-1 relative bg-white p-4">
-               <HeatmapViewer xml={bpmnData} />
+            <div className="flex-1 relative bg-white dark:bg-slate-900 p-4">
+               <HeatmapViewer xml={bpmnData ?? ''} />
             </div>
           </div>
         )}
 
         {activeView === 'compare' && (
-          <div className="max-w-7xl w-full h-full min-h-[600px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="h-16 px-6 border-b border-gray-100 flex items-center justify-between bg-white flex-shrink-0">
+          <div className="max-w-7xl w-full h-full min-h-[600px] flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden">
+            <div className="h-16 px-6 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold text-gray-800">BPMN Visual Diff</h2>
-                <div className="text-xs font-medium text-gray-500 mt-0.5 space-x-3">
-                  <span className="text-green-600 font-bold">+{diffStats.added} Added</span>
-                  <span className="text-red-500 font-bold">-{diffStats.removed} Removed</span>
-                  <span className="text-yellow-600 font-bold">~{diffStats.changed} Changed</span>
+                <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100">BPMN Visual Diff</h2>
+                <div className="text-xs font-medium text-gray-500 dark:text-slate-400 mt-0.5 space-x-3">
+                  <span className="text-green-600 dark:text-emerald-400 font-bold">+{diffStats.added} Added</span>
+                  <span className="text-red-500 dark:text-rose-400 font-bold">-{diffStats.removed} Removed</span>
+                  <span className="text-yellow-600 dark:text-amber-400 font-bold">~{diffStats.changed} Changed</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 flex min-h-0 bg-white">
-              <div className="flex-1 border-r border-gray-200 flex flex-col min-w-0">
-                <div className="p-3 bg-red-50/30 border-b border-red-100 flex justify-between items-center text-xs text-gray-600 flex-shrink-0">
+            <div className="flex-1 flex flex-col md:flex-row min-h-0 bg-white dark:bg-slate-900">
+              <div className="flex-1 border-b md:border-b-0 md:border-r border-gray-200 dark:border-slate-800 flex flex-col min-w-0">
+                <div className="p-3 bg-red-50/30 dark:bg-rose-950/30 border-b border-red-100 dark:border-rose-900/50 flex flex-wrap gap-2 justify-between items-center text-xs text-gray-600 dark:text-slate-300 flex-shrink-0">
                   
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-red-800">Compare With:</span>
+                    <span className="font-bold text-red-800 dark:text-rose-300">Compare With:</span>
                     <select
                       value={deployedBpmnId || ''}
                       onChange={(e) => setSelectedCompareId(e.target.value)}
-                      className="bg-red-100 border border-red-200 text-red-800 text-xs rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-red-400 font-medium"
+                      className="bg-red-100 dark:bg-rose-950 border border-red-200 dark:border-rose-800 text-red-800 dark:text-rose-200 text-xs rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-red-400 font-medium"
                     >
                       {bpmnVersions.length > 1 ? bpmnVersions.slice(1).map((v, i) => (
                         <option key={v.id} value={v.id}>
@@ -666,7 +870,7 @@ export default function InsightsTab() {
 
                   <span>{deployedBpmn ? `${new Date(deployedBpmn.timestamp).toLocaleString()} • ${deployedBpmn.author}` : ''}</span>
                 </div>
-                <div className="flex-1 relative bg-white">
+                <div className="flex-1 relative bg-white dark:bg-slate-900 min-h-[260px]">
                   <ErrorBoundary>
                     <div ref={containerDeployedRef} className="absolute inset-0" />
                   </ErrorBoundary>
@@ -674,11 +878,11 @@ export default function InsightsTab() {
               </div>
               
               <div className="flex-1 flex flex-col min-w-0">
-                <div className="p-3 bg-green-50/30 border-b border-green-100 flex justify-between items-center text-xs text-gray-600 flex-shrink-0">
-                  <span className="font-bold text-green-800">Current Model</span>
+                <div className="p-3 bg-green-50/30 dark:bg-emerald-950/30 border-b border-green-100 dark:border-emerald-900/50 flex flex-wrap gap-2 justify-between items-center text-xs text-gray-600 dark:text-slate-300 flex-shrink-0">
+                  <span className="font-bold text-green-800 dark:text-emerald-300">Current Model</span>
                   <span>{currentBpmn ? `${new Date(currentBpmn.timestamp).toLocaleString()} • ${currentBpmn.author}` : ''}</span>
                 </div>
-                <div className="flex-1 relative bg-white">
+                <div className="flex-1 relative bg-white dark:bg-slate-900 min-h-[260px]">
                   <ErrorBoundary>
                     <div ref={containerCurrentRef} className="absolute inset-0" />
                   </ErrorBoundary>
@@ -690,18 +894,18 @@ export default function InsightsTab() {
 
         
         {activeView === 'changes' && (
-          <div className="max-w-4xl w-full flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden min-h-[500px]">
-            <div className="h-16 px-6 border-b border-gray-100 flex items-center justify-between bg-white flex-shrink-0">
+          <div className="max-w-4xl w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden min-h-[500px]">
+            <div className="h-auto sm:h-16 px-6 py-3 sm:py-0 border-b border-gray-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold text-gray-800">Changes Summary</h2>
-                <p className="text-sm text-gray-500">Text-based report of additions, removals, and modifications.</p>
+                <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100">Changes Summary</h2>
+                <p className="text-sm text-gray-500 dark:text-slate-400">Text-based report of additions, removals, and modifications.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-gray-600 text-sm mr-2">Compare With:</span>
+                <span className="font-bold text-gray-600 dark:text-slate-300 text-sm mr-2">Compare With:</span>
                 <select
                   value={deployedBpmnId || ''}
                   onChange={(e) => setSelectedCompareId(e.target.value)}
-                  className="bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded px-2 py-1 outline-none focus:ring-1 focus:ring-blue-400 font-medium"
+                  className="bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-100 text-sm rounded px-2 py-1 outline-none focus:ring-1 focus:ring-blue-400 font-medium"
                 >
                   {bpmnVersions.length > 1 ? bpmnVersions.slice(1).map((v, i) => (
                     <option key={v.id} value={v.id}>
@@ -712,70 +916,70 @@ export default function InsightsTab() {
               </div>
             </div>
             
-            <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+            <div className="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-slate-950/60">
               <div className="space-y-6">
                 {/* Additions */}
-                <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="bg-emerald-50 border-b border-emerald-100 px-4 py-2.5 flex items-center gap-2">
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900/50 px-4 py-2.5 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <h3 className="font-bold text-emerald-800">Additions ({diffStats.addedDetails?.length || 0})</h3>
+                    <h3 className="font-bold text-emerald-800 dark:text-emerald-300">Additions ({diffStats.addedDetails?.length || 0})</h3>
                   </div>
                   <div className="p-4">
                     {diffStats.addedDetails && diffStats.addedDetails.length > 0 ? (
                       <ul className="space-y-2">
                         {diffStats.addedDetails.map((item, idx) => (
-                          <li key={idx} className="flex flex-col text-sm border-l-2 border-emerald-300 pl-3 py-1">
-                            <span className="font-semibold text-gray-800">{item.name}</span>
-                            <span className="text-xs text-gray-500 font-mono">{item.type} &middot; {item.id}</span>
+                          <li key={idx} className="flex flex-col text-sm border-l-2 border-emerald-300 dark:border-emerald-700 pl-3 py-1">
+                            <span className="font-semibold text-gray-800 dark:text-slate-100">{item.name}</span>
+                            <span className="text-xs text-gray-500 dark:text-slate-400 font-mono">{item.type} &middot; {item.id}</span>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-gray-500 italic">No additions detected.</p>
+                      <p className="text-sm text-gray-500 dark:text-slate-400 italic">No additions detected.</p>
                     )}
                   </div>
                 </div>
 
                 {/* Removals */}
-                <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="bg-red-50 border-b border-red-100 px-4 py-2.5 flex items-center gap-2">
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                  <div className="bg-red-50 dark:bg-rose-950/40 border-b border-red-100 dark:border-rose-900/50 px-4 py-2.5 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-red-500" />
-                    <h3 className="font-bold text-red-800">Removals ({diffStats.removedDetails?.length || 0})</h3>
+                    <h3 className="font-bold text-red-800 dark:text-rose-300">Removals ({diffStats.removedDetails?.length || 0})</h3>
                   </div>
                   <div className="p-4">
                     {diffStats.removedDetails && diffStats.removedDetails.length > 0 ? (
                       <ul className="space-y-2">
                         {diffStats.removedDetails.map((item, idx) => (
-                          <li key={idx} className="flex flex-col text-sm border-l-2 border-red-300 pl-3 py-1">
-                            <span className="font-semibold text-gray-800">{item.name}</span>
-                            <span className="text-xs text-gray-500 font-mono">{item.type} &middot; {item.id}</span>
+                          <li key={idx} className="flex flex-col text-sm border-l-2 border-red-300 dark:border-rose-700 pl-3 py-1">
+                            <span className="font-semibold text-gray-800 dark:text-slate-100">{item.name}</span>
+                            <span className="text-xs text-gray-500 dark:text-slate-400 font-mono">{item.type} &middot; {item.id}</span>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-gray-500 italic">No removals detected.</p>
+                      <p className="text-sm text-gray-500 dark:text-slate-400 italic">No removals detected.</p>
                     )}
                   </div>
                 </div>
 
                 {/* Modifications */}
-                <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="bg-amber-50 border-b border-amber-100 px-4 py-2.5 flex items-center gap-2">
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                  <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-100 dark:border-amber-900/50 px-4 py-2.5 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-amber-500" />
-                    <h3 className="font-bold text-amber-800">Modifications ({diffStats.changedDetails?.length || 0})</h3>
+                    <h3 className="font-bold text-amber-800 dark:text-amber-300">Modifications ({diffStats.changedDetails?.length || 0})</h3>
                   </div>
                   <div className="p-4">
                     {diffStats.changedDetails && diffStats.changedDetails.length > 0 ? (
                       <ul className="space-y-2">
                         {diffStats.changedDetails.map((item, idx) => (
-                          <li key={idx} className="flex flex-col text-sm border-l-2 border-amber-300 pl-3 py-1">
-                            <span className="font-semibold text-gray-800">{item.name}</span>
-                            <span className="text-xs text-gray-500 font-mono">{item.type} &middot; {item.id}</span>
+                          <li key={idx} className="flex flex-col text-sm border-l-2 border-amber-300 dark:border-amber-700 pl-3 py-1">
+                            <span className="font-semibold text-gray-800 dark:text-slate-100">{item.name}</span>
+                            <span className="text-xs text-gray-500 dark:text-slate-400 font-mono">{item.type} &middot; {item.id}</span>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-gray-500 italic">No modifications detected.</p>
+                      <p className="text-sm text-gray-500 dark:text-slate-400 italic">No modifications detected.</p>
                     )}
                   </div>
                 </div>
@@ -785,23 +989,23 @@ export default function InsightsTab() {
         )}
 
         {activeView === 'validation' && (
-          <div className="max-w-4xl w-full bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">BPMN 2.0 Schema Validation</h2>
-            <p className="text-sm text-gray-500 mb-6">Real-time strict schema validation of the active BPMN XML using fast-xml-parser.</p>
+          <div className="max-w-4xl w-full bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800">
+            <h2 className="text-xl font-bold text-gray-800 dark:text-slate-100 mb-2">BPMN 2.0 Schema Validation</h2>
+            <p className="text-sm text-gray-500 dark:text-slate-400 mb-6">Real-time strict schema validation of the active BPMN XML using fast-xml-parser.</p>
             
             {validationErrors.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 bg-green-50 border border-green-200 rounded-lg">
-                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
-                <h3 className="text-lg font-bold text-green-800">Schema is Valid</h3>
-                <p className="text-sm text-green-600 mt-1 text-center">The current BPMN model complies with XML structure rules.</p>
+              <div className="flex flex-col items-center justify-center p-12 bg-green-50 dark:bg-emerald-950/30 border border-green-200 dark:border-emerald-900/60 rounded-lg">
+                <CheckCircle className="w-12 h-12 text-green-500 dark:text-emerald-400 mb-4" />
+                <h3 className="text-lg font-bold text-green-800 dark:text-emerald-300">Schema is Valid</h3>
+                <p className="text-sm text-green-600 dark:text-emerald-400 mt-1 text-center">The current BPMN model complies with XML structure rules.</p>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
-                  <AlertCircle className="w-6 h-6 flex-shrink-0 text-red-600" />
+                <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-900/60 rounded-lg text-red-800 dark:text-rose-200">
+                  <AlertCircle className="w-6 h-6 flex-shrink-0 text-red-600 dark:text-rose-400" />
                   <div>
                     <h3 className="font-bold">Invalid XML Structure Detected</h3>
-                    <p className="text-sm text-red-700">The model contains well-formedness errors and cannot be parsed. Click on an error below to view the source XML.</p>
+                    <p className="text-sm text-red-700 dark:text-rose-300">The model contains well-formedness errors and cannot be parsed. Click on an error below to view the source XML.</p>
                   </div>
                 </div>
                 <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-red-400 font-mono text-sm">
@@ -826,49 +1030,49 @@ export default function InsightsTab() {
         )}
 
         {activeView === 'summary' && summaryData && summaryData.error === 'invalid_xml' && (
-          <div className="max-w-4xl w-full bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">BPMN Workflow Summary</h2>
-            <div className="flex items-center gap-3 p-4 mt-6 bg-red-50 border border-red-200 rounded-lg text-red-800">
-               <AlertCircle className="w-6 h-6 flex-shrink-0 text-red-600" />
+          <div className="max-w-4xl w-full bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800">
+            <h2 className="text-xl font-bold text-gray-800 dark:text-slate-100 mb-2">BPMN Workflow Summary</h2>
+            <div className="flex items-center gap-3 p-4 mt-6 bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-900/60 rounded-lg text-red-800 dark:text-rose-200">
+               <AlertCircle className="w-6 h-6 flex-shrink-0 text-red-600 dark:text-rose-400" />
                <div>
                  <h3 className="font-bold">Schema is Malformed or Unsupported</h3>
-                 <p className="text-sm text-red-700">The model contains well-formedness errors and cannot be parsed. Please check the Schema Validation tab.</p>
+                 <p className="text-sm text-red-700 dark:text-rose-300">The model contains well-formedness errors and cannot be parsed. Please check the Schema Validation tab.</p>
                </div>
             </div>
           </div>
         )}
 
         {activeView === 'summary' && summaryData && !summaryData.error && (
-          <div className="max-w-4xl w-full bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">BPMN Workflow Summary</h2>
-            <p className="text-sm text-gray-500 mb-8">High-level structural analysis of the current process model.</p>
+          <div className="max-w-4xl w-full bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800">
+            <h2 className="text-xl font-bold text-gray-800 dark:text-slate-100 mb-2">BPMN Workflow Summary</h2>
+            <p className="text-sm text-gray-500 dark:text-slate-400 mb-8">High-level structural analysis of the current process model.</p>
             
-            <div className="grid grid-cols-2 gap-6 mb-8">
-              <div className="bg-blue-50 border border-blue-100 rounded-lg p-6 flex flex-col items-center justify-center text-center">
-                <Hash className="w-8 h-8 text-blue-500 mb-2" />
-                <div className="text-4xl font-black text-blue-900">{summaryData.totalTasks}</div>
-                <div className="text-sm font-semibold text-blue-700 mt-1 uppercase tracking-wider">Total Tasks</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+              <div className="bg-blue-50 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/60 rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                <Hash className="w-8 h-8 text-blue-500 dark:text-blue-400 mb-2" />
+                <div className="text-4xl font-black text-blue-900 dark:text-blue-200">{summaryData.totalTasks}</div>
+                <div className="text-sm font-semibold text-blue-700 dark:text-blue-300 mt-1 uppercase tracking-wider">Total Tasks</div>
               </div>
-              <div className="bg-purple-50 border border-purple-100 rounded-lg p-6 flex flex-col items-center justify-center text-center">
-                <Layers className="w-8 h-8 text-purple-500 mb-2" />
-                <div className="text-4xl font-black text-purple-900">{summaryData.subProcessAvgComplexity}</div>
-                <div className="text-sm font-semibold text-purple-700 mt-1 uppercase tracking-wider">Avg Sub-Process Elements</div>
+              <div className="bg-purple-50 dark:bg-purple-950/35 border border-purple-100 dark:border-purple-900/60 rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                <Layers className="w-8 h-8 text-purple-500 dark:text-purple-400 mb-2" />
+                <div className="text-4xl font-black text-purple-900 dark:text-purple-200">{summaryData.subProcessAvgComplexity}</div>
+                <div className="text-sm font-semibold text-purple-700 dark:text-purple-300 mt-1 uppercase tracking-wider">Avg Sub-Process Elements</div>
               </div>
             </div>
 
-            <h3 className="text-md font-bold text-gray-800 mb-4 flex items-center gap-2"><BarChart2 className="w-5 h-5 text-gray-500" /> Most Used Element Types</h3>
+            <h3 className="text-md font-bold text-gray-800 dark:text-slate-100 mb-4 flex items-center gap-2"><BarChart2 className="w-5 h-5 text-gray-500 dark:text-slate-400" /> Most Used Element Types</h3>
             <div className="space-y-3">
               {summaryData.elementTypes.map((t, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-lg">
+                <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-slate-700 rounded-lg">
                   <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600">{idx + 1}</div>
-                    <span className="font-medium text-gray-700">{t.name}</span>
+                    <div className="w-6 h-6 rounded bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-xs font-bold text-gray-600 dark:text-slate-200">{idx + 1}</div>
+                    <span className="font-medium text-gray-700 dark:text-slate-200">{t.name}</span>
                   </div>
-                  <span className="font-bold text-gray-900 bg-white px-3 py-1 rounded shadow-sm border border-gray-200">{t.count}</span>
+                  <span className="font-bold text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-900 px-3 py-1 rounded shadow-sm border border-gray-200 dark:border-slate-700">{t.count}</span>
                 </div>
               ))}
               {summaryData.elementTypes.length === 0 && (
-                <div className="text-gray-500 italic text-sm py-4 text-center">No structural elements found.</div>
+                <div className="text-gray-500 dark:text-slate-400 italic text-sm py-4 text-center">No structural elements found.</div>
               )}
             </div>
           </div>

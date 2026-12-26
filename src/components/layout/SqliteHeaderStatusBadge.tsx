@@ -38,12 +38,20 @@ export default function SqliteHeaderStatusBadge() {
   const [justSyncedFlash, setJustSyncedFlash] = useState(false);
   const prevSyncedAtRef = useRef<number | null>(null);
 
-  // Hydrate initial SQLite WASM snapshot stats in background so the badge displays live metrics immediately
+  // Hydrate initial SQLite WASM snapshot stats in background and live-refresh when quotes/shipments mutate
   useEffect(() => {
     if (!stats && status === 'idle') {
       void refreshSqliteBackupStats(true);
     }
   }, [stats, status, refreshSqliteBackupStats]);
+
+  useEffect(() => {
+    const handleSqliteMutation = () => {
+      void refreshSqliteBackupStats(false);
+    };
+    window.addEventListener('sqlite-data-updated', handleSqliteMutation);
+    return () => window.removeEventListener('sqlite-data-updated', handleSqliteMutation);
+  }, [refreshSqliteBackupStats]);
 
   // Real-time relative timestamp ticker
   useEffect(() => {
@@ -78,6 +86,8 @@ export default function SqliteHeaderStatusBadge() {
       stats.tables.templates +
       stats.tables.simulation_runs +
       stats.tables.fcl_quotes +
+      (stats.tables.freight_quotes || 0) +
+      (stats.tables.active_shipments || 0) +
       stats.tables.logistics_resources +
       stats.tables.audit_events
     );
@@ -215,23 +225,29 @@ export default function SqliteHeaderStatusBadge() {
         </div>
 
         {stats && (
-          <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2 border-t border-gray-100 dark:border-gray-800 text-center">
-            <div className="px-1.5 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
+          <div className="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-gray-100 dark:border-gray-800 text-center">
+            <div className="px-1 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
               <div className="text-[9px] text-gray-500 dark:text-gray-400">Models</div>
               <div className="font-mono text-[11px] font-bold text-gray-900 dark:text-white tabular-nums">
                 {stats.tables.model_versions}
               </div>
             </div>
-            <div className="px-1.5 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
-              <div className="text-[9px] text-gray-500 dark:text-gray-400">Sim Runs</div>
+            <div className="px-1 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
+              <div className="text-[9px] text-gray-500 dark:text-gray-400">Runs</div>
               <div className="font-mono text-[11px] font-bold text-gray-900 dark:text-white tabular-nums">
                 {stats.tables.simulation_runs}
               </div>
             </div>
-            <div className="px-1.5 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
-              <div className="text-[9px] text-gray-500 dark:text-gray-400">FCL Quotes</div>
+            <div className="px-1 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
+              <div className="text-[9px] text-gray-500 dark:text-gray-400">Quotes</div>
               <div className="font-mono text-[11px] font-bold text-gray-900 dark:text-white tabular-nums">
-                {stats.tables.fcl_quotes}
+                {(stats.tables.freight_quotes || 0) + stats.tables.fcl_quotes}
+              </div>
+            </div>
+            <div className="px-1 py-1 rounded bg-gray-50 dark:bg-gray-800/80">
+              <div className="text-[9px] text-gray-500 dark:text-gray-400">Shipments</div>
+              <div className="font-mono text-[11px] font-bold text-gray-900 dark:text-white tabular-nums">
+                {stats.tables.active_shipments || 0}
               </div>
             </div>
           </div>

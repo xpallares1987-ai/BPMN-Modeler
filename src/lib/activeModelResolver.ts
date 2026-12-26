@@ -5,6 +5,7 @@
  */
 
 import { resolveVersionPayload } from '../config/modelerUtils';
+import { loadLocalModelDraft } from './localDraftStorage';
 import { ModelType, VersionSnapshot } from './storage';
 
 /**
@@ -36,22 +37,31 @@ export function requestLiveModelContent(tab: ModelType, timeoutMs = 220): Promis
 
 /**
  * Resolves the active content for a workspace model tab, prioritizing the live
- * mounted canvas, then the latest valid persisted snapshot, then the provided fallback.
+ * mounted canvas, then verified `localStorage` auto-saved drafts, then the latest
+ * valid persisted snapshot, then the provided fallback.
  */
 export async function resolveActiveModelContent(
   tab: ModelType,
   versions: VersionSnapshot[],
   fallback: string
-): Promise<{ content: string; source: 'live-canvas' | 'latest-snapshot' | 'default-template' }> {
+): Promise<{ content: string; source: 'live-canvas' | 'local-draft' | 'latest-snapshot' | 'default-template' }> {
   const live = await requestLiveModelContent(tab);
   if (live) {
     return { content: live, source: 'live-canvas' };
+  }
+  const localDraft = loadLocalModelDraft(tab);
+  const newestSnapshotTs = versions.length > 0 && typeof versions[0]?.timestamp === 'number' ? versions[0].timestamp : 0;
+  if (localDraft && localDraft.updatedAt >= newestSnapshotTs) {
+    return { content: localDraft.data, source: 'local-draft' };
   }
   if (versions.length > 0) {
     const latestPayload = await resolveVersionPayload(versions[0]);
     if (latestPayload && latestPayload.trim().length > 0) {
       return { content: latestPayload, source: 'latest-snapshot' };
     }
+  }
+  if (localDraft) {
+    return { content: localDraft.data, source: 'local-draft' };
   }
   return { content: fallback, source: 'default-template' };
 }

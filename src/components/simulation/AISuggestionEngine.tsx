@@ -19,7 +19,14 @@ export function AISuggestionEngine({
   if (totalTime <= 0) return null;
 
   const getRecommendations = () => {
-    const recs = [];
+    const recs: Array<{
+      id: string;
+      title: string;
+      category: string;
+      impact: string;
+      description: string;
+      confidence: string;
+    }> = [];
     if (volatility === 'High' || fclVolume > 8) {
       recs.push({
         id: 'parallel-customs',

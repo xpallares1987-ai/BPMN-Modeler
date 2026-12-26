@@ -1,4 +1,5 @@
 import type { ExtensionPlugin, PluginsSlice, WorkspaceSliceCreator } from './types';
+import { createSecureId } from '../../lib/idUtils';
 
 export const defaultBuiltInPlugins: ExtensionPlugin[] = [
   {
@@ -140,7 +141,7 @@ export const createPluginsSlice: WorkspaceSliceCreator<PluginsSlice> = (set) => 
   addPlugin: (pluginData) => {
     const newPlugin: ExtensionPlugin = {
       ...pluginData,
-      id: `plugin-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: createSecureId('plugin', 6),
       createdAt: Date.now(),
     };
     set((state) => ({ plugins: [newPlugin, ...state.plugins] }));

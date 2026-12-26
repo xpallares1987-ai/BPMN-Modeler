@@ -122,10 +122,15 @@ export function useAdvancedPdfExport(modelerRef: any, containerNode: HTMLDivElem
       }
 
       pdf.save('Logistics_Process_Report.pdf');
+      return { ok: true as const };
 
     } catch (err) {
       console.error('Failed to generate Advanced PDF', err);
-      alert('Failed to generate PDF document.');
+      const message = 'Failed to generate PDF document.';
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('workspace-toast', { detail: { message, type: 'error' } }));
+      }
+      return { ok: false as const, error: message };
     }
   };
 

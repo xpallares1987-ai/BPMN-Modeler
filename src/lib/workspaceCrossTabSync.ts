@@ -1,4 +1,5 @@
 import type { ModelType, VersionSnapshot } from './storage';
+import { createSecureUuid } from './idUtils';
 
 export interface CrossTabSyncMessage {
   senderId: string;
@@ -54,10 +55,7 @@ const MODEL_LAYER_ORDER: ModelType[] = ['bpmn', 'dmn', 'form'];
 
 const CHANNEL_NAME = 'seaflow-workspace-sync-v1';
 
-const TAB_INSTANCE_ID =
-  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `tab-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+const TAB_INSTANCE_ID = createSecureUuid();
 
 export function getCurrentTabShortId(): string {
   return TAB_INSTANCE_ID.replace(/^tab-/, '').slice(0, 6);

@@ -1,5 +1,6 @@
 import type { LogisticsResource, TaskResourceAssignment } from '../../lib/storage';
 import type { LogisticsResourcesSlice, WorkspaceSliceCreator } from './types';
+import { createSecureId } from '../../lib/idUtils';
 
 export const defaultLogisticsResources: LogisticsResource[] = [
   // Freight Forwarder Team Roles
@@ -184,7 +185,7 @@ export const createLogisticsResourcesSlice: WorkspaceSliceCreator<LogisticsResou
   addLogisticsResource: (resource) => {
     const newResource: LogisticsResource = {
       ...resource,
-      id: `res-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: createSecureId('res', 6),
     };
     set((state) => ({
       logisticsResources: [newResource, ...state.logisticsResources],

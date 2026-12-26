@@ -85,6 +85,7 @@ export default function VersionComparisonView({
   const [diffSearch, setDiffSearch] = useState<string>('');
   const [showOnlyChanges, setShowOnlyChanges] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [pendingRestoreVersion, setPendingRestoreVersion] = useState<VersionSnapshot | null>(null);
 
   // Synchronized scrolling refs
   const leftScrollRef = useRef<HTMLDivElement>(null);
@@ -478,13 +479,40 @@ export default function VersionComparisonView({
 
   const handleRestore = (version: VersionSnapshot | undefined) => {
     if (!version) return;
-    if (confirm(`Restore Version ${version.id.slice(0, 8)} (${new Date(version.timestamp).toLocaleTimeString()})? Unsaved changes will be replaced.`)) {
-      window.dispatchEvent(new CustomEvent('restore-version', { detail: { tab: activeTab, version } }));
-    }
+    setPendingRestoreVersion(version);
+  };
+
+  const confirmPendingRestore = () => {
+    if (!pendingRestoreVersion) return;
+    window.dispatchEvent(new CustomEvent('restore-version', { detail: { tab: activeTab, version: pendingRestoreVersion } }));
+    setPendingRestoreVersion(null);
   };
 
   return (
     <div id="version-comparison-panel" className="flex-1 flex flex-col h-full bg-white dark:bg-gray-900 overflow-hidden text-xs">
+      {pendingRestoreVersion && (
+        <div className="px-3 py-2 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+          <span className="text-[11px] font-medium text-amber-900 dark:text-amber-200">
+            Restore version <strong className="font-mono">{pendingRestoreVersion.id.slice(0, 8)}</strong> ({new Date(pendingRestoreVersion.timestamp).toLocaleTimeString()})? Unsaved edits will be replaced.
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={confirmPendingRestore}
+              className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] cursor-pointer"
+            >
+              Confirm Restore
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingRestoreVersion(null)}
+              className="px-2 py-1 rounded border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-[11px] font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       {/* Top Header Controls */}
       <div className="p-3 border-b border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/60 flex items-center justify-between gap-2 flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">

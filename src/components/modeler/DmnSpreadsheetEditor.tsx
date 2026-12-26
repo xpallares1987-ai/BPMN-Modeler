@@ -7,7 +7,6 @@ import {
   Trash2, 
   AlertTriangle, 
   AlertOctagon, 
-  Sparkles, 
   Layers, 
   HelpCircle,
   Wand2,
@@ -26,7 +25,6 @@ import {
   RuleIssue, 
   RuleResolutionSuggestion 
 } from '../../lib/dmn/dmnConflictAnalyzer';
-import { AiRuleGeneratorModal } from './AiRuleGeneratorModal';
 
 interface Props {
   isOpen: boolean;
@@ -44,7 +42,6 @@ export default function DmnSpreadsheetEditor({ isOpen, onClose, modeler }: Props
   const [isSaving, setIsSaving] = useState(false);
   const [activeSuggestionIssue, setActiveSuggestionIssue] = useState<RuleIssue | null>(null);
   const [resolutionToast, setResolutionToast] = useState<string | null>(null);
-  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [newlyAddedRuleId, setNewlyAddedRuleId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -379,15 +376,6 @@ export default function DmnSpreadsheetEditor({ isOpen, onClose, modeler }: Props
     setTimeout(() => setResolutionToast(null), 3500);
   };
 
-  const handleApplyAiRule = (ruleCells: Record<string, string>, description: string) => {
-    const newRuleId = `Rule_AI_${Date.now().toString().slice(-4)}`;
-    setRules(prev => [...prev, { id: newRuleId, cells: ruleCells }]);
-    setNewlyAddedRuleId(newRuleId);
-    setResolutionToast(`✨ Inserted AI-generated freight rule: "${description.slice(0, 50)}..."`);
-    setTimeout(() => setNewlyAddedRuleId(null), 3500);
-    setTimeout(() => setResolutionToast(null), 4500);
-  };
-
   const handleSave = async () => {
     if (!modeler) return;
     setIsSaving(true);
@@ -665,16 +653,6 @@ export default function DmnSpreadsheetEditor({ isOpen, onClose, modeler }: Props
                 <Plus className="w-3.5 h-3.5 text-blue-600" />
                 <span>Add Rule</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setIsAiModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
-                title="Generate logical decision table entries from freight policy descriptions using Gemini AI"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Generate Rule (AI)</span>
-              </button>
             </div>
 
             <span className="text-xs text-gray-400">
@@ -765,18 +743,6 @@ export default function DmnSpreadsheetEditor({ isOpen, onClose, modeler }: Props
           </div>
         </div>
       </div>
-
-      {/* AI Freight Policy Rule Generator Modal */}
-      <AiRuleGeneratorModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-        decisionName={decisionName}
-        hitPolicy={hitPolicy}
-        headers={headers}
-        existingRules={rules}
-        onApplyRule={handleApplyAiRule}
-        initialPrompt="If origin is Asia and weight > 5000kg then priority is standard"
-      />
     </div>
   );
 }

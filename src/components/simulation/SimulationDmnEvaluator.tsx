@@ -48,7 +48,7 @@ export function SimulationDmnEvaluator({
   const dmnVersions = useWorkspaceStore(state => state.dmnVersions);
   const latestDmnId = dmnVersions.length > 0 ? dmnVersions[0].id : null;
   const latestDmnPayload = useLiveQuery(
-    () => (latestDmnId ? db.payloads.get(latestDmnId) : Promise.resolve(null)),
+    async () => (latestDmnId ? (await db.payloads.get(latestDmnId)) ?? null : null),
     [latestDmnId]
   );
 

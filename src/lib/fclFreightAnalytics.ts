@@ -946,8 +946,10 @@ export function upsertCarrierSelectionDmnRule(
       hitPolicyAdjusted = true;
     }
 
-    // Append a brand-new <rule>
-    const uid = Math.random().toString(36).slice(2, 8);
+    // Append a brand-new <rule> with a cryptographically secure random suffix
+    const randomBytes = new Uint8Array(4);
+    globalThis.crypto.getRandomValues(randomBytes);
+    const uid = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
     const ruleId = `DecisionRule_fcl_${uid}`;
     const newRule = doc.createElementNS(ns, 'rule');
     newRule.setAttribute('id', ruleId);

@@ -188,7 +188,7 @@ export default function CrossTabConflictDiffModal({
               ? state.formVersions
               : state.bpmnVersions;
           if (versions.length > 0) {
-            resolvedLocal = await resolveVersionPayload(versions[0]);
+            resolvedLocal = (await resolveVersionPayload(versions[0])) ?? null;
           }
         }
 

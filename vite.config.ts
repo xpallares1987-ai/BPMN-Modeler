@@ -28,30 +28,58 @@ export default defineConfig(() => {
       },
 
       manifest: {
-        name: 'Freight Modeling Suite',
-        short_name: 'FreightMod',
-        description: 'Advanced BPMN & DMN modeling for ocean freight supply chains.',
-        theme_color: '#2563eb',
+        name: 'Freight Forwarder Modeling Suite',
+        short_name: 'FreightSuite',
+        description: 'BPMN, DMN, Form, and SQLite WASM modeling suite for international freight forwarding.',
+        theme_color: '#1d4ed8',
         background_color: '#ffffff',
         display: 'standalone',
         icons: [
           {
-            src: 'https://cdn-icons-png.flaticon.com/512/2760/2760147.png',
+            src: '/pwa-icon-192.svg',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
           },
           {
-            src: 'https://cdn-icons-png.flaticon.com/512/2760/2760147.png',
+            src: '/pwa-icon-512.svg',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
           }
         ]
       }
     })],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/bpmn-js') || id.includes('/bpmn-moddle') || id.includes('/bpmn-auto-layout') || id.includes('/bpmn-js-differ') || id.includes('/diagram-js')) {
+              return 'vendor-bpmn';
+            }
+            if (id.includes('/dmn-js')) return 'vendor-dmn';
+            if (id.includes('/@bpmn-io/form-js')) return 'vendor-form';
+            if (id.includes('/recharts') || id.includes('/d3')) return 'vendor-charts';
+            if (id.includes('/jspdf') || id.includes('/html2canvas') || id.includes('/html-to-image')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('/sql.js')) return 'vendor-sql';
+            if (id.includes('/lucide-react')) return 'vendor-icons';
+            if (id.includes('/react-dom') || id.includes('/react/')) return 'vendor-react';
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

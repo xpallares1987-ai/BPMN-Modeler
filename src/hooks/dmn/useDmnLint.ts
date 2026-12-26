@@ -53,7 +53,7 @@ export function useDmnLint(modelerRef: any, isEnabled: boolean) {
         const incoming = element.incoming || [];
         const outgoing = element.outgoing || [];
         
-        let issue = null;
+        let issue: string | null = null;
         let severity = 'warning';
 
         const hasName = element.businessObject && element.businessObject.name && element.businessObject.name.trim().length > 0;
