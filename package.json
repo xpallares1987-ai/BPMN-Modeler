@@ -33,7 +33,7 @@
     "dmn-js": "^17.10.1",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.6",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "file-saver": "^2.0.5",
     "hotkeys-js": "^4.0.5",
     "html-to-image": "^1.11.13",
@@ -70,7 +70,7 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.13",
     "typescript": "~5.8.2",
-    "vite": "^6.4.6",
+    "vite": "^7.3.8",
     "vite-plugin-pwa": "^1.3.0"
   },
   "overrides": {
@@ -80,10 +80,11 @@
     "es-toolkit": "^1.54.0",
     "fast-uri": "^3.1.9",
     "glob": "^15.0.10",
-    "minimatch": "^11.0.22",
+    "minimatch": "^11.0.27",
     "proxy-addr": "^2.0.8",
     "qs": "^6.17.2",
     "semver": "^7.8.6",
+    "serialize-javascript": "^7.1.6",
     "source-map-js": "^1.3.0",
     "terser": "^5.51.4"
   }

@@ -1,0 +1,646 @@
+2026-12-26T02:46:45.6507094Z Current runner version: '2.338.2'
+2026-12-26T02:46:45.6541854Z ##[group]Runner Image Provisioner
+2026-12-26T02:46:45.6543489Z Hosted Compute Agent
+2026-12-26T02:46:45.6544589Z Version: 20261207.648
+2026-12-26T02:46:45.6545746Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:46:45.6547226Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:46:45.6548550Z Worker ID: {d0e3a9b2-c16a-466d-80d9-0db2c684ab6b}
+2026-12-26T02:46:45.6549849Z Region: eastus
+2026-12-26T02:46:45.6550941Z Cloud: Azure
+2026-12-26T02:46:45.6552017Z ##[endgroup]
+2026-12-26T02:46:45.6554942Z ##[group]Operating System
+2026-12-26T02:46:45.6556091Z Ubuntu
+2026-12-26T02:46:45.6557093Z 26.04.1
+2026-12-26T02:46:45.6558090Z LTS
+2026-12-26T02:46:45.6558984Z ##[endgroup]
+2026-12-26T02:46:45.6560072Z ##[group]Runner Image
+2026-12-26T02:46:45.6561182Z Image: ubuntu-26.04
+2026-12-26T02:46:45.6562328Z Version: 20261214.36.1
+2026-12-26T02:46:45.6565234Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:46:45.6568112Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:46:45.6570065Z ##[endgroup]
+2026-12-26T02:46:45.6572147Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:46:45.6575506Z Contents: read
+2026-12-26T02:46:45.6576498Z Metadata: read
+2026-12-26T02:46:45.6577651Z Packages: read
+2026-12-26T02:46:45.6578632Z ##[endgroup]
+2026-12-26T02:46:45.6581746Z Secret source: None
+2026-12-26T02:46:45.6583612Z Cache mode: read
+2026-12-26T02:46:45.6585161Z Prepare workflow directory
+2026-12-26T02:46:45.7074585Z Prepare all required actions
+2026-12-26T02:46:45.7179987Z Getting action download info
+2026-12-26T02:46:45.9550676Z Download action repository 'github/dependabot-action@main' (SHA:d2cc5de30c2d9fd70730ccd8e8c7b0d90297a6b6)
+2026-12-26T02:46:46.2384657Z Complete job name: Dependabot
+2026-12-26T02:46:46.3281863Z ##[group]Run sudo -n rm -rf -- /usr/local/lib/android /usr/share/dotnet > /dev/null 2>&1 &
+2026-12-26T02:46:46.3283242Z [36;1msudo -n rm -rf -- /usr/local/lib/android /usr/share/dotnet > /dev/null 2>&1 &[0m
+2026-12-26T02:46:46.3322469Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:46:46.3323484Z ##[endgroup]
+2026-12-26T02:46:46.3565769Z ##[group]Run mkdir -p  ./dependabot-job-1824747761-1798253195
+2026-12-26T02:46:46.3566617Z [36;1mmkdir -p  ./dependabot-job-1824747761-1798253195[0m
+2026-12-26T02:46:46.3600231Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:46:46.3600856Z ##[endgroup]
+2026-12-26T02:46:46.3799906Z ##[group]Run github/dependabot-action@main
+2026-12-26T02:46:46.3800576Z env:
+2026-12-26T02:46:46.3801030Z   DEPENDABOT_DISABLE_CLEANUP: 1
+2026-12-26T02:46:46.3801598Z   DEPENDABOT_ENABLE_CONNECTIVITY_CHECK: 0
+2026-12-26T02:46:46.3805879Z   GITHUB_TOKEN: ***
+2026-12-26T02:46:46.3806734Z   GITHUB_DEPENDABOT_JOB_TOKEN: ***
+2026-12-26T02:46:46.3807665Z   GITHUB_DEPENDABOT_CRED_TOKEN: ***
+2026-12-26T02:46:46.3808237Z   GITHUB_REGISTRIES_PROXY: 
+2026-12-26T02:46:46.3808729Z ##[endgroup]
+2026-12-26T02:46:46.6087580Z 🤖 ~ starting update ~
+2026-12-26T02:46:46.6120822Z Fetching job details
+2026-12-26T02:46:47.2943036Z 🤖 ~ Failed to parse GITHUB_REGISTRIES_PROXY environment variable ~
+2026-12-26T02:46:47.2945983Z Adding GitHub Packages credential
+2026-12-26T02:46:47.3072104Z ##[group]Pulling updater images
+2026-12-26T02:46:47.3095513Z Pulling image ghcr.io/dependabot/dependabot-updater-npm:1dfbdccd9dbf092e94835bb81438f9904127c252 (attempt 1)...
+2026-12-26T02:46:47.4429207Z Successfully sent metric (dependabot.action.ghcr_image_pull) to remote API endpoint
+2026-12-26T02:47:08.9189641Z Pulled image ghcr.io/dependabot/dependabot-updater-npm:1dfbdccd9dbf092e94835bb81438f9904127c252
+2026-12-26T02:47:08.9209347Z Pulling image ghcr.io/dependabot/proxy:v2.0.20261209165351@sha256:34a3aa26d6030d26d0332063667f5ab5e61c86865ab4fef297c8bd376738353b (attempt 1)...
+2026-12-26T02:47:09.0313310Z Successfully sent metric (dependabot.action.ghcr_image_pull) to remote API endpoint
+2026-12-26T02:47:09.6730485Z Pulled image ghcr.io/dependabot/proxy:v2.0.20261209165351@sha256:34a3aa26d6030d26d0332063667f5ab5e61c86865ab4fef297c8bd376738353b
+2026-12-26T02:47:09.6738762Z ##[endgroup]
+2026-12-26T02:47:09.6754253Z Starting update process
+2026-12-26T02:47:11.2128257Z Created proxy container: ad9d26e290278356884e982995ee9a9ed22dfd251b363c3d33e01c3b906ce25e
+2026-12-26T02:47:11.6728488Z   proxy | 2026/12/26 02:47:11 proxy starting, commit: e4f3a32cbca2fefba56a608b08b08b4380317ca3
+2026-12-26T02:47:11.6729969Z   proxy | 2026/12/26 02:47:11 Listening (:1080)
+2026-12-26T02:47:11.9154521Z Created container: 6fb10a21d40fecd64e8f496831592d7d6978e375ae73f2502a0d116d4243d58c
+2026-12-26T02:47:12.0338795Z Started container 6fb10a21d40fecd64e8f496831592d7d6978e375ae73f2502a0d116d4243d58c
+2026-12-26T02:47:12.0744865Z updater | Updating certificates in /etc/ssl/certs...
+2026-12-26T02:47:12.6535340Z updater | rehash: warning: skipping ca-certificates.crt,it does not contain exactly one certificate or CRL
+2026-12-26T02:47:12.6578742Z updater | 1 added, 0 removed; done.
+2026-12-26T02:47:12.6580034Z updater | Running hooks in /etc/ca-certificates/update.d...
+2026-12-26T02:47:12.6598142Z updater | done.
+2026-12-26T02:47:12.9490254Z updater | fetch_files command is no longer used directly
+2026-12-26T02:47:14.9305094Z updater | 2026/12/26 02:47:14 INFO <job_1824747761> Starting job processing
+2026-12-26T02:47:14.9357987Z updater | 2026/12/26 02:47:14 INFO <job_1824747761> Job definition: {"job":{"command":"security","allowed-updates":[{"dependency-type":"direct","update-type":"all"}],"commit-message-options":{"prefix":null,"prefix-development":null,"include-scope":null},"credentials-metadata":[{"type":"git_source","host":"github.com"}],"debug":null,"dependencies":["esbuild","minimatch","minimatch"],"dependency-groups":[{"name":"npm_and_yarn","rules":{"patterns":["*"]},"applies-to":"security-updates"}],"dependency-group-to-refresh":null,"existing-pull-requests":[],"existing-group-pull-requests":[],"experiments":{"record-ecosystem-versions":true,"record-update-job-unknown-error":true,"github-actions-lockfile":true,"async-retry":true,"automatic-github-packages-auth":true,"azure-registry-backup":true,"blocked-versions":true,"enable-npmrc-credential-generation":true,"enable-yarn-berry-conflicting-dependencies":true,"maven-wrapper-updater":true,"prioritize-scm-source":true,"proxy-egress-enforce":true,"proxy-egress-observe":true,"workflow-job-summary":true},"ignore-conditions":[],"lockfile-only":false,"package-manager":"npm_and_yarn","requirements-update-strategy":null,"reject-external-code":false,"security-advisories":[{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 11.0.6 <= 11.0.9"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 7.4.0 <= 11.0.7"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 11.0.3 <= 11.0.7"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 11.0.0 <= 11.0.6"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 7.0.0 < 11.0.1"]},{"dependency-name":"esbuild","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 0.17.0 < 0.28.1"]},{"dependency-name":"esbuild","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 0.27.3 < 0.28.1"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 10.0.0 < 10.2.3",">= 9.0.0 < 9.0.7",">= 8.0.0 < 8.0.6",">= 7.0.0 < 7.4.8",">= 6.0.0 < 6.2.2",">= 5.0.0 < 5.1.8",">= 4.0.0 < 4.2.5","< 3.1.3"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 10.0.0 < 10.2.3",">= 9.0.0 < 9.0.7",">= 8.0.0 < 8.0.6",">= 7.0.0 < 7.4.8",">= 6.0.0 < 6.2.2",">= 5.0.0 < 5.1.8",">= 4.0.0 < 4.2.5","< 3.1.4"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":[">= 10.0.0 < 10.2.1",">= 9.0.0 < 9.0.6",">= 8.0.0 < 8.0.5",">= 7.0.0 < 7.4.7",">= 6.0.0 < 6.2.1",">= 5.0.0 < 5.1.7",">= 4.0.0 < 4.2.4","< 3.1.3"]},{"dependency-name":"esbuild","patched-versions":[],"unaffected-versions":[],"affected-versions":["<= 0.24.2"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":["< 3.0.5"]},{"dependency-name":"minimatch","patched-versions":[],"unaffected-versions":[],"affected-versions":["< 3.0.2"]}],"security-updates-only":true,"source":{"provider":"github","repo":"xpallares1987-ai/BPMN-Modeler","branch":null,"api-endpoint":"https://api.github.com/","hostname":"github.com","directories":["/."]},"updating-a-pull-request":false,"update-subdependencies":false,"vendor-dependencies":false,"enable-beta-ecosystems":false,"repo-private":true,"multi-ecosystem-update":false,"exclude-paths":[],"runner-type":"actions"}}
+2026-12-26T02:47:15.0349258Z   proxy | 2026/12/26 02:47:15 [002] GET https://github.com:443/xpallares1987-ai/BPMN-Modeler.git/info/refs?service=git-upload-pack
+2026-12-26T02:47:15.0353390Z   proxy | 2026/12/26 02:47:15 [002] * authenticating git server request (host: github.com)
+2026-12-26T02:47:15.1364241Z   proxy | 2026/12/26 02:47:15 [002] 200 https://github.com:443/xpallares1987-ai/BPMN-Modeler.git/info/refs?service=git-upload-pack
+2026-12-26T02:47:15.2169335Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Started process PID: 940 with command: {} git clone --no-tags --depth 1 --recurse-submodules --shallow-submodules https://github.com/xpallares1987-ai/BPMN-Modeler /home/dependabot/dependabot-updater/repo {}
+2026-12-26T02:47:15.2625372Z   proxy | 2026/12/26 02:47:15 [004] GET https://github.com:443/xpallares1987-ai/BPMN-Modeler/info/refs?service=git-upload-pack
+2026-12-26T02:47:15.2626938Z   proxy | 2026/12/26 02:47:15 [004] * authenticating git server request (host: github.com)
+2026-12-26T02:47:15.3330773Z   proxy | 2026/12/26 02:47:15 [004] 200 https://github.com:443/xpallares1987-ai/BPMN-Modeler/info/refs?service=git-upload-pack
+2026-12-26T02:47:15.3337480Z   proxy | 2026/12/26 02:47:15 [005] POST https://github.com:443/xpallares1987-ai/BPMN-Modeler/git-upload-pack
+2026-12-26T02:47:15.3338847Z 2026/12/26 02:47:15 [005] * authenticating git server request (host: github.com)
+2026-12-26T02:47:15.3996439Z   proxy | 2026/12/26 02:47:15 [005] 200 https://github.com:443/xpallares1987-ai/BPMN-Modeler/git-upload-pack
+2026-12-26T02:47:15.4022325Z   proxy | 2026/12/26 02:47:15 [006] POST https://github.com:443/xpallares1987-ai/BPMN-Modeler/git-upload-pack
+2026-12-26T02:47:15.4038994Z   proxy | 2026/12/26 02:47:15 [006] * authenticating git server request (host: github.com)
+2026-12-26T02:47:15.6920814Z   proxy | 2026/12/26 02:47:15 [006] 200 https://github.com:443/xpallares1987-ai/BPMN-Modeler/git-upload-pack
+2026-12-26T02:47:15.9146376Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Process PID: 940 completed with status: pid 940 exit 0
+2026-12-26T02:47:15.9150594Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Total execution time: 0.7 seconds
+2026-12-26T02:47:15.9154472Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Started process PID: 982 with command: {} git -C /home/dependabot/dependabot-updater/repo ls-files --stage {}
+2026-12-26T02:47:15.9213965Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Process PID: 982 completed with status: pid 982 exit 0
+2026-12-26T02:47:15.9215125Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:15.9824284Z updater | 2026/12/26 02:47:15 INFO <job_1824747761> Started process PID: 1082 with command: {} git lfs pull --include .yarn,./.yarn/cache {}
+2026-12-26T02:47:16.0311052Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1082 completed with status: pid 1082 exit 0
+2026-12-26T02:47:16.0312910Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.05 seconds
+2026-12-26T02:47:16.0852788Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Started process PID: 1206 with command: {} git rev-parse HEAD {}
+2026-12-26T02:47:16.0895480Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1206 completed with status: pid 1206 exit 0
+2026-12-26T02:47:16.0908346Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.0 seconds
+2026-12-26T02:47:16.0969703Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.0971413Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.0982325Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Running node command: node -v
+2026-12-26T02:47:16.0988197Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Started process PID: 1214 with command: {} node -v {}
+2026-12-26T02:47:16.1039584Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1214 completed with status: pid 1214 exit 0
+2026-12-26T02:47:16.1057091Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:16.1058461Z 2026/12/26 02:47:16 INFO <job_1824747761> Command executed successfully: node -v
+2026-12-26T02:47:16.1059654Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Using node version: 24.24.0
+2026-12-26T02:47:16.1061092Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for node
+2026-12-26T02:47:16.1080399Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.1090693Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Fetching version for package manager: npm
+2026-12-26T02:47:16.1103794Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Started process PID: 1216 with command: {} corepack npm -v {}
+2026-12-26T02:47:16.3115281Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1216 completed with status: pid 1216 exit 0
+2026-12-26T02:47:16.3116583Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.2 seconds
+2026-12-26T02:47:16.3155772Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version of npm: 12.2.0
+2026-12-26T02:47:16.3156735Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3157708Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3168071Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3174270Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3175762Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3306519Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3310800Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3311921Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3313124Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3349193Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3379377Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3380301Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3409378Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3410455Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3411490Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3412482Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3413663Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3414577Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3435978Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3437430Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3440453Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3441536Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3443091Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3444000Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3468176Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3469207Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3470225Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3470812Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3471359Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3471858Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3492365Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3493946Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3495267Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3496293Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3529609Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3530701Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3574575Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3575839Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3576797Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3578114Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3579296Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3580197Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3609229Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3610658Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3611573Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3614886Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3615609Z 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3616231Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3634127Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3635585Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3637222Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3638159Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.3639093Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.3639979Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.3654873Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.3656257Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.3657177Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.3658088Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.4650253Z   proxy | 2026/12/26 02:47:16 [008] POST /update_jobs/1824747761/record_ecosystem_versions
+2026-12-26T02:47:16.5985740Z   proxy | 2026/12/26 02:47:16 [008] 204 /update_jobs/1824747761/record_ecosystem_versions
+2026-12-26T02:47:16.5988198Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Base commit SHA: 36c1f3b7d1a1994abdd415c18ffd5a119304bef1
+2026-12-26T02:47:16.5991540Z 2026/12/26 02:47:16 INFO <job_1824747761> Finished job processing
+2026-12-26T02:47:16.5994760Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Starting job processing
+2026-12-26T02:47:16.6917015Z   proxy | 2026/12/26 02:47:16 [010] GET /update_jobs/1824747761/blocked_versions?package-manager=npm_and_yarn
+2026-12-26T02:47:16.7697722Z   proxy | 2026/12/26 02:47:16 [010] 200 /update_jobs/1824747761/blocked_versions?package-manager=npm_and_yarn
+2026-12-26T02:47:16.7728098Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.7729045Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.7731131Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Running node command: node -v
+2026-12-26T02:47:16.7737699Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Started process PID: 1229 with command: {} node -v {}
+2026-12-26T02:47:16.7789289Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1229 completed with status: pid 1229 exit 0
+2026-12-26T02:47:16.7790148Z 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:16.7790917Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Command executed successfully: node -v
+2026-12-26T02:47:16.7791658Z 2026/12/26 02:47:16 INFO <job_1824747761> Using node version: 24.24.0
+2026-12-26T02:47:16.7792341Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for node
+2026-12-26T02:47:16.7818855Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.7820210Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Fetching version for package manager: npm
+2026-12-26T02:47:16.7827582Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Started process PID: 1231 with command: {} corepack npm -v {}
+2026-12-26T02:47:16.9369534Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Process PID: 1231 completed with status: pid 1231 exit 0
+2026-12-26T02:47:16.9370267Z 2026/12/26 02:47:16 INFO <job_1824747761> Total execution time: 0.15 seconds
+2026-12-26T02:47:16.9371275Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version of npm: 12.2.0
+2026-12-26T02:47:16.9372419Z 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.9374050Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.9375170Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.9376257Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.9377134Z 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.9398542Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.9399524Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.9400440Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.9401304Z 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.9402155Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:16.9406382Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Resolving package manager for: npm
+2026-12-26T02:47:16.9428140Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:16.9429124Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Installed version for npm: 12.2.0
+2026-12-26T02:47:16.9430043Z 2026/12/26 02:47:16 INFO <job_1824747761> Processing engine constraints for npm
+2026-12-26T02:47:16.9430975Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> No version requirement found for npm
+2026-12-26T02:47:16.9452466Z updater | 2026/12/26 02:47:16 INFO <job_1824747761> Guessed version info "npm" : "12"
+2026-12-26T02:47:17.3004713Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Checking specificity for esbuild in group 'npm_and_yarn' (applies_to: security-updates)
+2026-12-26T02:47:17.3007135Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Checking specificity for minimatch in group 'npm_and_yarn' (applies_to: security-updates)
+2026-12-26T02:47:17.3418480Z   proxy | 2026/12/26 02:47:17 [012] POST /update_jobs/1824747761/update_dependency_list
+2026-12-26T02:47:17.4224333Z   proxy | 2026/12/26 02:47:17 [012] 204 /update_jobs/1824747761/update_dependency_list
+2026-12-26T02:47:17.5016972Z   proxy | 2026/12/26 02:47:17 [014] POST /update_jobs/1824747761/increment_metric
+2026-12-26T02:47:17.5449096Z   proxy | 2026/12/26 02:47:17 [014] 204 /update_jobs/1824747761/increment_metric
+2026-12-26T02:47:17.5465675Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Starting grouped update job for xpallares1987-ai/BPMN-Modeler
+2026-12-26T02:47:17.5466649Z 2026/12/26 02:47:17 INFO <job_1824747761> Found 1 group(s).
+2026-12-26T02:47:17.5473146Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Starting update group for 'npm_and_yarn'
+2026-12-26T02:47:17.5488398Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Started process PID: 1244 with command: {} git rev-parse HEAD {}
+2026-12-26T02:47:17.5538081Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Process PID: 1244 completed with status: pid 1244 exit 0
+2026-12-26T02:47:17.5549122Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:17.5550959Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Started process PID: 1252 with command: {} git config user.name "dependabot[bot]" {}
+2026-12-26T02:47:17.5601804Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Process PID: 1252 completed with status: pid 1252 exit 0
+2026-12-26T02:47:17.5603458Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:17.5608923Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Started process PID: 1260 with command: {} git config user.email "dependabot[bot]@users.noreply.github.com" {}
+2026-12-26T02:47:17.5678292Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Process PID: 1260 completed with status: pid 1260 exit 0
+2026-12-26T02:47:17.5679603Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:17.5762996Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Dependency Snapshot: @bpmn-io/form-js, @bpmn-io/form-js-viewer, @google/genai, @tailwindcss/vite, @types/d3, @types/jspdf, @types/sql.js, @vitejs/plugin-react, ajv, bpmn-auto-layout, bpmn-js, bpmn-js-differ, bpmn-moddle, d3, dexie, dexie-react-hooks, diagram-js-minimap, diff, dmn-js, drizzle-orm, express, fast-xml-parser, file-saver, hotkeys-js, html-to-image, i18next, i18next-browser-languagedetector, jspdf, jspdf-autotable, jszip, lucide-react, lz-string, motion, nprogress, pg, preact, prismjs, react, react-dom, react-i18next, react-markdown, react-window, recharts, sql.js, vite, zod, zustand, @types/diff, @types/express, @types/file-saver, @types/lz-string, @types/node, @types/nprogress, @types/pg, @types/prismjs, @types/react, @types/react-dom, @types/react-window, drizzle-kit, esbuild, tsx, typescript, vite-plugin-pwa, @apideck/better-ajv-errors, @babel/code-frame, @babel/compat-data, @babel/core, @babel/generator, @babel/helper-annotate-as-pure, @babel/helper-compilation-targets, @babel/helper-create-class-features-plugin, @babel/helper-create-regexp-features-plugin, @babel/helper-define-polyfill-provider, @babel/helper-globals, @babel/helper-member-expression-to-functions, @babel/helper-module-imports, @babel/helper-module-transforms, @babel/helper-optimise-call-expression, @babel/helper-plugin-utils, @babel/helper-remap-async-to-generator, @babel/helper-replace-supers, @babel/helper-skip-transparent-expression-wrappers, @babel/helper-string-parser, @babel/helper-validator-identifier, @babel/helper-validator-option, @babel/helper-wrap-function, @babel/helpers, @babel/parser, @babel/plugin-bugfix-firefox-class-in-computed-class-key, @babel/plugin-bugfix-safari-class-field-initializer-scope, @babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression, @babel/plugin-bugfix-safari-rest-destructuring-rhs-array, @babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining, @babel/plugin-bugfix-v8-static-class-fields-redefine-readonly, @babel/plugin-proposal-private-property-in-object, @babel/plugin-syntax-import-assertions, @babel/plugin-syntax-import-attributes, @babel/plugin-syntax-unicode-sets-regex, @babel/plugin-transform-arrow-functions, @babel/plugin-transform-async-generator-functions, @babel/plugin-transform-async-to-generator, @babel/plugin-transform-block-scoped-functions, @babel/plugin-transform-block-scoping, @babel/plugin-transform-class-properties, @babel/plugin-transform-class-static-block, @babel/plugin-transform-classes, @babel/plugin-transform-computed-properties, @babel/plugin-transform-destructuring, @babel/plugin-transform-dotall-regex, @babel/plugin-transform-duplicate-keys, @babel/plugin-transform-duplicate-named-capturing-groups-regex, @babel/plugin-transform-dynamic-import, @babel/plugin-transform-explicit-resource-management, @babel/plugin-transform-exponentiation-operator, @babel/plugin-transform-export-namespace-from, @babel/plugin-transform-for-of, @babel/plugin-transform-function-name, @babel/plugin-transform-json-strings, @babel/plugin-transform-literals, @babel/plugin-transform-logical-assignment-operators, @babel/plugin-transform-member-expression-literals, @babel/plugin-transform-modules-amd, @babel/plugin-transform-modules-commonjs, @babel/plugin-transform-modules-systemjs, @babel/plugin-transform-modules-umd, @babel/plugin-transform-named-capturing-groups-regex, @babel/plugin-transform-new-target, @babel/plugin-transform-nullish-coalescing-operator, @babel/plugin-transform-numeric-separator, @babel/plugin-transform-object-rest-spread, @babel/plugin-transform-object-super, @babel/plugin-transform-optional-catch-binding, @babel/plugin-transform-optional-chaining, @babel/plugin-transform-parameters, @babel/plugin-transform-private-methods, @babel/plugin-transform-private-property-in-object, @babel/plugin-transform-property-literals, @babel/plugin-transform-react-jsx-self, @babel/plugin-transform-react-jsx-source, @babel/plugin-transform-regenerator, @babel/plugin-transform-regexp-modifiers, @babel/plugin-transform-reserved-words, @babel/plugin-transform-shorthand-properties, @babel/plugin-transform-spread, @babel/plugin-transform-sticky-regex, @babel/plugin-transform-template-literals, @babel/plugin-transform-typeof-symbol, @babel/plugin-transform-unicode-escapes, @babel/plugin-transform-unicode-property-regex, @babel/plugin-transform-unicode-regex, @babel/plugin-transform-unicode-sets-regex, @babel/preset-env, @babel/preset-modules, @babel/runtime, @babel/template, @babel/traverse, @babel/types, @bpmn-io/cm-theme, @bpmn-io/diagram-js-ui, @bpmn-io/dmn-variable-resolver, @bpmn-io/draggle, @bpmn-io/feel-analyzer, @bpmn-io/lezer-feel, @bpmn-io/feel-editor, @bpmn-io/feel-lint, @bpmn-io/feelers-editor, @bpmn-io/feelers-lint, @bpmn-io/feelin, @bpmn-io/form-js-carbon-styles, @bpmn-io/form-js-editor, @bpmn-io/form-js-playground, @bpmn-io/lang-feel, @bpmn-io/lang-feelers, @bpmn-io/lezer-feelers, @bpmn-io/properties-panel, @bpmn-io/semver-compat, semver, @camunda/feel-builtins, @carbon/grid, @carbon/layout, @codemirror/autocomplete, @codemirror/commands, @codemirror/lang-json, @codemirror/language, @codemirror/lint, @codemirror/search, @codemirror/state, @codemirror/view, @drizzle-team/brocli, @esbuild-kit/core-utils, @esbuild/android-arm, @esbuild/android-arm64, @esbuild/android-x64, @esbuild/darwin-arm64, @esbuild/darwin-x64, @esbuild/freebsd-arm64, @esbuild/freebsd-x64, @esbuild/linux-arm, @esbuild/linux-arm64, @esbuild/linux-ia32, @esbuild/linux-loong64, @esbuild/linux-mips64el, @esbuild/linux-ppc64, @esbuild/linux-riscv64, @esbuild/linux-s390x, @esbuild/linux-x64, @esbuild/netbsd-x64, @esbuild/openbsd-x64, @esbuild/sunos-x64, @esbuild/win32-arm64, @esbuild/win32-ia32, @esbuild/win32-x64, @esbuild-kit/esm-loader, @esbuild/aix-ppc64, @esbuild/netbsd-arm64, @esbuild/openbsd-arm64, @esbuild/openharmony-arm64, @ibm/telemetry-js, @isaacs/cliui, @jridgewell/gen-mapping, @jridgewell/remapping, @jridgewell/resolve-uri, @jridgewell/source-map, @jridgewell/sourcemap-codec, @jridgewell/trace-mapping, @lezer/common, @lezer/highlight, @lezer/html, @lezer/json, @lezer/lr, @lezer/markdown, @marijn/find-cluster-break, @napi-rs/lzma-linux-x64-gnu, @nodable/entities, @oxc-project/types, @protobufjs/aspromise, @protobufjs/base64, @protobufjs/codegen, @protobufjs/eventemitter, @protobufjs/fetch, @protobufjs/float, @protobufjs/path, @protobufjs/pool, @protobufjs/utf8, @reduxjs/toolkit, @rolldown/binding-android-arm-eabi, @rolldown/binding-android-arm64, @rolldown/binding-darwin-arm64, @rolldown/binding-darwin-x64, @rolldown/binding-freebsd-x64, @rolldown/binding-linux-arm-gnueabihf, @rolldown/binding-linux-arm64-gnu, @rolldown/binding-linux-arm64-musl, @rolldown/binding-linux-ppc64-gnu, @rolldown/binding-linux-s390x-gnu, @rolldown/binding-linux-x64-gnu, @rolldown/binding-linux-x64-musl, @rolldown/binding-openharmony-arm64, @rolldown/binding-wasm32-wasi, @rolldown/binding-win32-arm64-msvc, @rolldown/binding-win32-x64-msvc, @rolldown/pluginutils, @rollup/plugin-babel, @rollup/plugin-node-resolve, @rollup/plugin-replace, @rollup/plugin-terser, @rollup/pluginutils, @rollup/rollup-android-arm-eabi, @rollup/rollup-android-arm64, @rollup/rollup-darwin-arm64, @rollup/rollup-darwin-x64, @rollup/rollup-freebsd-arm64, @rollup/rollup-freebsd-x64, @rollup/rollup-linux-arm-gnueabihf, @rollup/rollup-linux-arm-musleabihf, @rollup/rollup-linux-arm64-gnu, @rollup/rollup-linux-arm64-musl, @rollup/rollup-linux-loong64-gnu, @rollup/rollup-linux-loong64-musl, @rollup/rollup-linux-ppc64-gnu, @rollup/rollup-linux-ppc64-musl, @rollup/rollup-linux-riscv64-gnu, @rollup/rollup-linux-riscv64-musl, @rollup/rollup-linux-s390x-gnu, @rollup/rollup-linux-x64-gnu, @rollup/rollup-linux-x64-musl, @rollup/rollup-openbsd-x64, @rollup/rollup-openharmony-arm64, @rollup/rollup-win32-arm64-msvc, @rollup/rollup-win32-ia32-msvc, @rollup/rollup-win32-x64-gnu, @rollup/rollup-win32-x64-msvc, @standard-schema/spec, @standard-schema/utils, @tailwindcss/node, @tailwindcss/oxide, @tailwindcss/oxide-android-arm64, @tailwindcss/oxide-darwin-arm64, @tailwindcss/oxide-darwin-x64, @tailwindcss/oxide-freebsd-x64, @tailwindcss/oxide-linux-arm-gnueabihf, @tailwindcss/oxide-linux-arm64-gnu, @tailwindcss/oxide-linux-arm64-musl, @tailwindcss/oxide-linux-x64-gnu, @tailwindcss/oxide-linux-x64-musl, @tailwindcss/oxide-wasm32-wasi, @emnapi/core, @emnapi/runtime, @emnapi/wasi-threads, @napi-rs/wasm-runtime, @tybys/wasm-util, tslib, @tailwindcss/oxide-win32-arm64-msvc, @tailwindcss/oxide-win32-x64-msvc, @trickfilm400/rollup-plugin-off-main-thread, @types/babel__core, @types/babel__generator, @types/babel__template, @types/babel__traverse, @types/body-parser, @types/connect, @types/d3-array, @types/d3-axis, @types/d3-brush, @types/d3-chord, @types/d3-color, @types/d3-contour, @types/d3-delaunay, @types/d3-dispatch, @types/d3-drag, @types/d3-dsv, @types/d3-ease, @types/d3-fetch, @types/d3-force, @types/d3-format, @types/d3-geo, @types/d3-hierarchy, @types/d3-interpolate, @types/d3-path, @types/d3-polygon, @types/d3-quadtree, @types/d3-random, @types/d3-scale, @types/d3-scale-chromatic, @types/d3-selection, @types/d3-shape, @types/d3-time, @types/d3-time-format, @types/d3-timer, @types/d3-transition, @types/d3-zoom, @types/debug, @types/emscripten, @types/estree, @types/estree-jsx, @types/express-serve-static-core, @types/geojson, @types/hast, @types/http-errors, @types/mdast, @types/ms, @types/pako, @types/qs, @types/raf, @types/range-parser, @types/resolve, @types/retry, @types/send, @types/serve-static, @types/trusted-types, @types/unist, @types/use-sync-external-store, @ungap/structured-clone, accepts, acorn, agent-base, anynum, array-buffer-byte-length, array-move, arraybuffer.prototype.slice, async, async-function, at-least-node, atoa, available-typed-arrays, babel-plugin-polyfill-corejs2, babel-plugin-polyfill-corejs3, babel-plugin-polyfill-regenerator, bail, balanced-match, base64-arraybuffer, base64-js, baseline-browser-mapping, big.js, bignumber.js, body-parser, content-type, iconv-lite, brace-expansion, browserslist, buffer-equal-constant-time, buffer-from, bytes, call-bind, call-bind-apply-helpers, call-bound, caniuse-lite, canvg, ccount, character-entities, character-entities-html4, character-entities-legacy, character-reference-invalid, classnames, clsx, codemirror, comma-separated-tokens, commander, common-tags, component-props, component-xor, content-disposition, contra, convert-source-map, cookie, cookie-signature, core-js, core-js-compat, core-util-is, crelt, cross-spawn, crypto-random-string, css-line-break, css.escape, csstype, d3-array, d3-axis, d3-brush, d3-chord, d3-color, d3-contour, d3-delaunay, d3-dispatch, d3-drag, d3-dsv, d3-ease, d3-fetch, d3-force, d3-format, d3-geo, d3-hierarchy, d3-interpolate, d3-path, d3-polygon, d3-quadtree, d3-random, d3-scale, d3-scale-chromatic, d3-selection, d3-shape, d3-time, d3-time-format, d3-timer, d3-transition, d3-zoom, data-uri-to-buffer, data-view-buffer, data-view-byte-length, data-view-byte-offset, debug, decimal.js-light, decode-named-character-reference, deepmerge, define-data-property, define-properties, delaunator, depd, dequal, detect-libc, devlop, diagram-js, diagram-js-direct-editing, didi, diffpatch, dmn-js-boxed-expression, dmn-js-decision-table, dmn-js-drd, dmn-js-literal-expression, dmn-js-shared, dmn-moddle, dom-iterator, domify, dompurify, downloadjs, dunder-proto, ecdsa-sig-formatter, ee-first, ejs, electron-to-chromium, encodeurl, enhanced-resolve, es-abstract, es-abstract-get, es-define-property, es-errors, es-object-atoms, es-set-tostringtag, es-to-primitive, es-toolkit, escalade, escape-html, estree-util-is-identifier-name, estree-walker, esutils, eta, etag, eventemitter3, extend, fast-deep-equal, fast-json-stable-stringify, fast-png, fast-uri, fast-xml-builder, fdir, feelers, fetch-blob, fflate, file-drops, filelist, minimatch, finalhandler, flatpickr, focus-trap, for-each, foreground-child, formdata-polyfill, forwarded, framer-motion, fresh, fs-extra, fsevents, function-bind, function.prototype.name, functions-have-names, gaxios, gcp-metadata, generator-function, gensync, get-intrinsic, get-own-enumerable-property-symbols, get-proto, get-symbol-description, get-tsconfig, glob, globalthis, google-auth-library, google-logging-utils, gopd, graceful-fs, has-bigints, has-property-descriptors, has-proto, has-symbols, has-tostringtag, hasown, hast-util-to-jsx-runtime, hast-util-whitespace, htm, html-parse-stringify, html-url-attributes, html2canvas, http-errors, https-proxy-agent, idb, ids, immediate, immer, inferno, inferno-shared, inferno-vnode-flags, inherits, inherits-browser, inline-style-parser, internal-slot, internmap, iobuffer, ipaddr.js, is-alphabetical, is-alphanumerical, is-array-buffer, is-async-function, is-bigint, is-boolean-object, is-callable, is-core-module, is-data-view, is-date-object, is-decimal, is-document.all, is-finalizationregistry, is-generator-function, is-hexadecimal, is-map, is-module, is-negative-zero, is-number-object, is-obj, is-plain-obj, is-promise, is-regex, is-regexp, is-set, is-shared-array-buffer, is-stream, is-string, is-symbol, is-typed-array, is-unsafe, is-weakmap, is-weakref, is-weakset, isarray, isexe, jackspeak, jake, jiti, js-tokens, jsesc, json-bigint, json-schema-traverse, json5, jsonfile, jsonpointer, pako, jwa, jws, leven, lie, lightningcss, lightningcss-android-arm64, lightningcss-darwin-arm64, lightningcss-darwin-x64, lightningcss-freebsd-x64, lightningcss-linux-arm-gnueabihf, lightningcss-linux-arm64-gnu, lightningcss-linux-arm64-musl, lightningcss-linux-x64-gnu, lightningcss-linux-x64-musl, lightningcss-win32-arm64-msvc, lightningcss-win32-x64-msvc, lodash, lodash.debounce, long, longest-streak, lru-cache, luxon, magic-string, marked, math-intrinsics, mdast-util-from-markdown, mdast-util-mdx-expression, mdast-util-mdx-jsx, mdast-util-mdxjs-esm, mdast-util-phrasing, mdast-util-to-hast, mdast-util-to-markdown, mdast-util-to-string, media-typer, merge-descriptors, micromark, micromark-core-commonmark, micromark-factory-destination, micromark-factory-label, micromark-factory-space, micromark-factory-title, micromark-factory-whitespace, micromark-util-character, micromark-util-chunked, micromark-util-classify-character, micromark-util-combine-extensions, micromark-util-decode-numeric-character-reference, micromark-util-decode-string, micromark-util-encode, micromark-util-html-tag-name, micromark-util-normalize-identifier, micromark-util-resolve-all, micromark-util-sanitize-uri, micromark-util-subtokenize, micromark-util-symbol, micromark-util-types, mime-db, mime-types, min-dash, min-dom, minipass, mitt, moddle, moddle-xml, motion-dom, motion-utils, ms, nanoid, napi-windows-process-start-time, negotiator, node-domexception, node-fetch, node-releases, object-inspect, object-keys, object-refs, object.assign, on-finished, once, opencollective-postinstall, own-keys, p-retry, package-json-from-dist, parse-entities, parseurl, path-expression-matcher, path-intersection, path-key, path-parse, path-scurry, path-to-regexp, performance-now, pg-cloudflare, pg-connection-string, pg-int8, pg-pool, pg-protocol, pg-types, pgpass, picocolors, picomatch, possible-typed-array-names, postcss, postgres-array, postgres-bytea, postgres-date, postgres-interval, pretty-bytes, process-nextick-args, property-information, protobufjs, proxy-addr, qs, raf, range-parser, raw-body, react-is, react-redux, react-refresh, readable-stream, safe-buffer, redux, redux-thunk, reflect.getprototypeof, regenerate, regenerate-unicode-properties, regenerator-runtime, regexp.prototype.flags, regexpu-core, regjsgen, regjsparser, remark-parse, remark-rehype, require-from-string, reselect, resolve, resolve-pkg-maps, retry, rgbcolor, robust-predicates, rolldown, rollup, router, rw, safe-array-concat, safe-push-apply, safe-regex-test, safer-buffer, saxen, scheduler, selection-ranges, selection-update, send, serialize-javascript, serve-static, set-function-length, set-function-name, set-proto, setimmediate, setprototypeof, shebang-command, shebang-regex, side-channel, side-channel-list, side-channel-map, side-channel-weakmap, signal-exit, smob, source-map, source-map-js, source-map-support, space-separated-tokens, split2, stackblur-canvas, statuses, stop-iteration-iterator, string_decoder, string.prototype.matchall, string.prototype.trim, string.prototype.trimend, string.prototype.trimstart, stringify-entities, stringify-object, strip-comments, strnum, style-mod, style-to-js, style-to-object, supports-preserve-symlinks-flag, svg-pathdata, tabbable, table-js, tailwindcss, tapable, temp-dir, tempy, terser, text-segmentation, ticky, tiny-invariant, tiny-svg, tinyglobby, toidentifier, trim-lines, trough, type-fest, type-is, typed-array-buffer, typed-array-byte-length, typed-array-byte-offset, typed-array-length, unbox-primitive, undici-types, unicode-canonical-property-names-ecmascript, unicode-match-property-ecmascript, unicode-match-property-value-ecmascript, unicode-property-aliases-ecmascript, unified, unique-string, unist-util-is, unist-util-position, unist-util-stringify-position, unist-util-visit, unist-util-visit-parents, universalify, unpipe, upath, update-browserslist-db, use-sync-external-store, util-deprecate, utrie, vary, vfile, vfile-message, victory-vendor, w3c-keyname, web-streams-polyfill, which, which-boxed-primitive, which-builtin-type, which-collection, which-typed-array, workbox-background-sync, workbox-broadcast-update, workbox-build, workbox-cacheable-response, workbox-core, workbox-expiration, workbox-google-analytics, workbox-navigation-preload, workbox-precaching, workbox-range-requests, workbox-recipes, workbox-routing, workbox-strategies, workbox-streams, workbox-sw, workbox-window, wrappy, ws, xml-naming, xtend, yallist, zwitch
+2026-12-26T02:47:17.5830237Z 2026/12/26 02:47:17 INFO <job_1824747761> Job specified dependencies: esbuild, minimatch
+2026-12-26T02:47:17.5830771Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Updating the / directory.
+2026-12-26T02:47:17.8691140Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:17.8693900Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:17.8695053Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Checking if esbuild 0.28.2 needs updating
+2026-12-26T02:47:17.8700641Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> VulnerabilityAuditor: starting audit
+2026-12-26T02:47:17.8738219Z updater | 2026/12/26 02:47:17 INFO <job_1824747761> Started process PID: 1268 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:19.0968608Z   proxy | 2026/12/26 02:47:19 [016] GET https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:19.1434646Z   proxy | 2026/12/26 02:47:19 [016] 200 https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:19.2175902Z   proxy | 2026/12/26 02:47:19 [017] GET https://registry.npmjs.org:443/@esbuild-kit%2fcore-utils
+2026-12-26T02:47:19.2248478Z   proxy | 2026/12/26 02:47:19 [019] GET https://registry.npmjs.org:443/drizzle-kit
+2026-12-26T02:47:19.2422821Z   proxy | 2026/12/26 02:47:19 [017] 200 https://registry.npmjs.org:443/@esbuild-kit%2fcore-utils
+2026-12-26T02:47:19.2571007Z   proxy | 2026/12/26 02:47:19 [019] 200 https://registry.npmjs.org:443/drizzle-kit
+2026-12-26T02:47:19.3598108Z   proxy | 2026/12/26 02:47:19 [020] GET https://registry.npmjs.org:443/@esbuild-kit%2fesm-loader
+2026-12-26T02:47:19.3798757Z   proxy | 2026/12/26 02:47:19 [020] 200 https://registry.npmjs.org:443/@esbuild-kit%2fesm-loader
+2026-12-26T02:47:19.9089333Z   proxy | 2026/12/26 02:47:19 [021] GET https://registry.npmjs.org:443/drizzle-kit
+2026-12-26T02:47:19.9384146Z   proxy | 2026/12/26 02:47:19 [021] 200 https://registry.npmjs.org:443/drizzle-kit
+2026-12-26T02:47:20.0323618Z   proxy | 2026/12/26 02:47:20 [022] GET https://registry.npmjs.org:443/zod
+2026-12-26T02:47:20.0342015Z   proxy | 2026/12/26 02:47:20 [023] GET https://registry.npmjs.org:443/glob
+2026-12-26T02:47:20.0390664Z   proxy | 2026/12/26 02:47:20 [025] GET https://registry.npmjs.org:443/chalk
+2026-12-26T02:47:20.0534061Z   proxy | 2026/12/26 02:47:20 [023] 200 https://registry.npmjs.org:443/glob
+2026-12-26T02:47:20.0616206Z   proxy | 2026/12/26 02:47:20 [022] 200 https://registry.npmjs.org:443/zod
+2026-12-26T02:47:20.0755623Z   proxy | 2026/12/26 02:47:20 [025] 200 https://registry.npmjs.org:443/chalk
+2026-12-26T02:47:20.0885408Z   proxy | 2026/12/26 02:47:20 [026] GET https://registry.npmjs.org:443/hanji
+2026-12-26T02:47:20.1003993Z   proxy | 2026/12/26 02:47:20 [027] GET https://registry.npmjs.org:443/camelcase
+2026-12-26T02:47:20.1127928Z   proxy | 2026/12/26 02:47:20 [027] 200 https://registry.npmjs.org:443/camelcase
+2026-12-26T02:47:20.1198863Z   proxy | 2026/12/26 02:47:20 [028] GET https://registry.npmjs.org:443/commander
+2026-12-26T02:47:20.1361143Z   proxy | 2026/12/26 02:47:20 [028] 200 https://registry.npmjs.org:443/commander
+2026-12-26T02:47:20.1595084Z   proxy | 2026/12/26 02:47:20 [029] GET https://registry.npmjs.org:443/json-diff
+2026-12-26T02:47:20.1690082Z   proxy | 2026/12/26 02:47:20 [030] GET https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:20.1744555Z   proxy | 2026/12/26 02:47:20 [029] 200 https://registry.npmjs.org:443/json-diff
+2026-12-26T02:47:20.1835404Z   proxy | 2026/12/26 02:47:20 [031] GET https://registry.npmjs.org:443/@esbuild-kit%2fesm-loader
+2026-12-26T02:47:20.1966222Z   proxy | 2026/12/26 02:47:20 [030] 200 https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:20.1999226Z   proxy | 2026/12/26 02:47:20 [026] 200 https://registry.npmjs.org:443/hanji
+2026-12-26T02:47:20.2098981Z   proxy | 2026/12/26 02:47:20 [031] 200 https://registry.npmjs.org:443/@esbuild-kit%2fesm-loader
+2026-12-26T02:47:20.3005365Z   proxy | 2026/12/26 02:47:20 [032] GET https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:20.3375100Z   proxy | 2026/12/26 02:47:20 [032] 200 https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:20.3777228Z   proxy | 2026/12/26 02:47:20 [033] GET https://registry.npmjs.org:443/@esbuild-kit%2fcore-utils
+2026-12-26T02:47:20.3984085Z   proxy | 2026/12/26 02:47:20 [033] 200 https://registry.npmjs.org:443/@esbuild-kit%2fcore-utils
+2026-12-26T02:47:20.4398295Z   proxy | 2026/12/26 02:47:20 [034] GET https://registry.npmjs.org:443/inflight
+2026-12-26T02:47:20.4407082Z   proxy | 2026/12/26 02:47:20 [035] GET https://registry.npmjs.org:443/fs.realpath
+2026-12-26T02:47:20.4473733Z   proxy | 2026/12/26 02:47:20 [036] GET https://registry.npmjs.org:443/sisteransi
+2026-12-26T02:47:20.4503926Z   proxy | 2026/12/26 02:47:20 [034] 200 https://registry.npmjs.org:443/inflight
+2026-12-26T02:47:20.4512415Z   proxy | 2026/12/26 02:47:20 [035] 200 https://registry.npmjs.org:443/fs.realpath
+2026-12-26T02:47:20.4583702Z   proxy | 2026/12/26 02:47:20 [037] GET https://registry.npmjs.org:443/lodash.throttle
+2026-12-26T02:47:20.4584834Z   proxy | 2026/12/26 02:47:20 [038] GET https://registry.npmjs.org:443/cli-color
+2026-12-26T02:47:20.4646869Z   proxy | 2026/12/26 02:47:20 [036] 200 https://registry.npmjs.org:443/sisteransi
+2026-12-26T02:47:20.4680994Z   proxy | 2026/12/26 02:47:20 [037] 200 https://registry.npmjs.org:443/lodash.throttle
+2026-12-26T02:47:20.4703289Z   proxy | 2026/12/26 02:47:20 [039] GET https://registry.npmjs.org:443/difflib
+2026-12-26T02:47:20.4716781Z   proxy | 2026/12/26 02:47:20 [038] 200 https://registry.npmjs.org:443/cli-color
+2026-12-26T02:47:20.4761220Z   proxy | 2026/12/26 02:47:20 [040] GET https://registry.npmjs.org:443/dreamopt
+2026-12-26T02:47:20.4783610Z   proxy | 2026/12/26 02:47:20 [041] GET https://registry.npmjs.org:443/brace-expansion
+2026-12-26T02:47:20.4841895Z   proxy | 2026/12/26 02:47:20 [039] 200 https://registry.npmjs.org:443/difflib
+2026-12-26T02:47:20.4903143Z   proxy | 2026/12/26 02:47:20 [040] 200 https://registry.npmjs.org:443/dreamopt
+2026-12-26T02:47:20.4931892Z   proxy | 2026/12/26 02:47:20 [041] 200 https://registry.npmjs.org:443/brace-expansion
+2026-12-26T02:47:20.5060094Z   proxy | 2026/12/26 02:47:20 [042] GET https://registry.npmjs.org:443/d
+2026-12-26T02:47:20.5060953Z   proxy | 2026/12/26 02:47:20 [043] GET https://registry.npmjs.org:443/es5-ext
+2026-12-26T02:47:20.5061511Z   proxy | 2026/12/26 02:47:20 [044] GET https://registry.npmjs.org:443/memoizee
+2026-12-26T02:47:20.5157948Z   proxy | 2026/12/26 02:47:20 [042] 200 https://registry.npmjs.org:443/d
+2026-12-26T02:47:20.5204449Z   proxy | 2026/12/26 02:47:20 [043] 200 https://registry.npmjs.org:443/es5-ext
+2026-12-26T02:47:20.5206051Z   proxy | 2026/12/26 02:47:20 [045] GET https://registry.npmjs.org:443/timers-ext
+2026-12-26T02:47:20.5283761Z   proxy | 2026/12/26 02:47:20 [046] GET https://registry.npmjs.org:443/es6-iterator
+2026-12-26T02:47:20.5349225Z   proxy | 2026/12/26 02:47:20 [045] 200 https://registry.npmjs.org:443/timers-ext
+2026-12-26T02:47:20.5393432Z   proxy | 2026/12/26 02:47:20 [044] 200 https://registry.npmjs.org:443/memoizee
+2026-12-26T02:47:20.5408100Z   proxy | 2026/12/26 02:47:20 [046] 200 https://registry.npmjs.org:443/es6-iterator
+2026-12-26T02:47:20.5500304Z   proxy | 2026/12/26 02:47:20 [047] GET https://registry.npmjs.org:443/heap
+2026-12-26T02:47:20.5529278Z   proxy | 2026/12/26 02:47:20 [048] GET https://registry.npmjs.org:443/wordwrap
+2026-12-26T02:47:20.5648799Z   proxy | 2026/12/26 02:47:20 [048] 200 https://registry.npmjs.org:443/wordwrap
+2026-12-26T02:47:20.5665246Z   proxy | 2026/12/26 02:47:20 [047] 200 https://registry.npmjs.org:443/heap
+2026-12-26T02:47:20.5774128Z   proxy | 2026/12/26 02:47:20 [049] GET https://registry.npmjs.org:443/type
+2026-12-26T02:47:20.5787890Z   proxy | 2026/12/26 02:47:20 [050] GET https://registry.npmjs.org:443/es6-symbol
+2026-12-26T02:47:20.5804033Z   proxy | 2026/12/26 02:47:20 [051] GET https://registry.npmjs.org:443/esniff
+2026-12-26T02:47:20.5943466Z   proxy | 2026/12/26 02:47:20 [049] 200 https://registry.npmjs.org:443/type
+2026-12-26T02:47:20.5986961Z   proxy | 2026/12/26 02:47:20 [052] GET https://registry.npmjs.org:443/next-tick
+2026-12-26T02:47:20.5995670Z   proxy | 2026/12/26 02:47:20 [050] 200 https://registry.npmjs.org:443/es6-symbol
+2026-12-26T02:47:20.6066977Z   proxy | 2026/12/26 02:47:20 [053] GET https://registry.npmjs.org:443/lru-queue
+2026-12-26T02:47:20.6086600Z   proxy | 2026/12/26 02:47:20 [051] 200 https://registry.npmjs.org:443/esniff
+2026-12-26T02:47:20.6127330Z   proxy | 2026/12/26 02:47:20 [054] GET https://registry.npmjs.org:443/next-tick
+2026-12-26T02:47:20.6140642Z   proxy | 2026/12/26 02:47:20 [052] 200 https://registry.npmjs.org:443/next-tick
+2026-12-26T02:47:20.6202235Z   proxy | 2026/12/26 02:47:20 [055] GET https://registry.npmjs.org:443/es6-weak-map
+2026-12-26T02:47:20.6206512Z   proxy | 2026/12/26 02:47:20 [053] 200 https://registry.npmjs.org:443/lru-queue
+2026-12-26T02:47:20.6240809Z   proxy | 2026/12/26 02:47:20 [056] GET https://registry.npmjs.org:443/event-emitter
+2026-12-26T02:47:20.6260664Z   proxy | 2026/12/26 02:47:20 [054] 200 https://registry.npmjs.org:443/next-tick
+2026-12-26T02:47:20.6356788Z   proxy | 2026/12/26 02:47:20 [055] 200 https://registry.npmjs.org:443/es6-weak-map
+2026-12-26T02:47:20.6364772Z   proxy | 2026/12/26 02:47:20 [056] 200 https://registry.npmjs.org:443/event-emitter
+2026-12-26T02:47:20.6476560Z   proxy | 2026/12/26 02:47:20 [057] GET https://registry.npmjs.org:443/ext
+2026-12-26T02:47:20.6645702Z   proxy | 2026/12/26 02:47:20 [057] 200 https://registry.npmjs.org:443/ext
+2026-12-26T02:47:20.6813347Z   proxy | 2026/12/26 02:47:20 [058] GET https://registry.npmjs.org:443/balanced-match
+2026-12-26T02:47:20.6977748Z   proxy | 2026/12/26 02:47:20 [058] 200 https://registry.npmjs.org:443/balanced-match
+2026-12-26T02:47:20.8256543Z updater | 2026/12/26 02:47:20 INFO <job_1824747761> Process PID: 1268 completed with status: pid 1268 exit 0
+2026-12-26T02:47:20.8257667Z 2026/12/26 02:47:20 INFO <job_1824747761> Total execution time: 2.95 seconds
+2026-12-26T02:47:20.8268702Z updater | 2026/12/26 02:47:20 INFO <job_1824747761> VulnerabilityAuditor: audit result not viable: dependency_still_vulnerable
+2026-12-26T02:47:20.9137734Z   proxy | 2026/12/26 02:47:20 [060] GET https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:20.9643354Z   proxy | 2026/12/26 02:47:20 [060] 200 https://registry.npmjs.org:443/esbuild
+2026-12-26T02:47:21.0487912Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Lowest security fix version is 
+2026-12-26T02:47:21.0489475Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Adding dependencies as handled: (esbuild).
+2026-12-26T02:47:21.1357620Z   proxy | 2026/12/26 02:47:21 [062] HEAD https://registry.npmjs.org:443/esbuild/-/esbuild-0.28.2.tgz
+2026-12-26T02:47:21.1516046Z   proxy | 2026/12/26 02:47:21 [062] 200 https://registry.npmjs.org:443/esbuild/-/esbuild-0.28.2.tgz
+2026-12-26T02:47:21.1535058Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Requirements to unlock update_not_possible
+2026-12-26T02:47:21.1536543Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Requirements update strategy bump_versions
+2026-12-26T02:47:21.1537816Z 2026/12/26 02:47:21 INFO <job_1824747761> No update possible for esbuild 0.28.2
+2026-12-26T02:47:21.1551486Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Security advisory check for esbuild: versions=["0.28.2", "0.18.20", "0.25.12"], requirements=["package.json: ^0.28.2"]
+2026-12-26T02:47:21.1659467Z updater | 2026/12/26 02:47:21 INFO <job_1824747761> Started process PID: 1294 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:22.1915876Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Process PID: 1294 completed with status: pid 1294 exit 0
+2026-12-26T02:47:22.1917364Z 2026/12/26 02:47:22 INFO <job_1824747761> Total execution time: 1.03 seconds
+2026-12-26T02:47:22.1924428Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Security update not possible for esbuild in group npm_and_yarn: drizzle-kit@0.31.10 requires esbuild@~0.18.20 via a transitive dependency on @esbuild-kit/core-utils@3.3.2
+2026-12-26T02:47:22.1999235Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> The latest possible version that can be installed is 0.28.2 because of the following conflicting dependencies:
+2026-12-26T02:47:22.2000347Z 
+2026-12-26T02:47:22.2001104Z   drizzle-kit@0.31.10 requires esbuild@~0.18.20 via a transitive dependency on @esbuild-kit/core-utils@3.3.2
+2026-12-26T02:47:22.2002020Z   drizzle-kit@0.31.10 requires esbuild@^0.25.4
+2026-12-26T02:47:22.2002838Z   tsx@4.23.13 requires esbuild@~0.28.0
+2026-12-26T02:47:22.2003554Z   drizzle-kit@0.31.10 requires esbuild@~0.28.0 via tsx@4.23.13
+2026-12-26T02:47:22.2004253Z   vite@8.4.6 requires esbuild@~0.28.0 via tsx@4.23.13
+2026-12-26T02:47:22.2005110Z   @tailwindcss/vite@4.3.3 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13
+2026-12-26T02:47:22.2006529Z   @vitejs/plugin-react@5.2.0 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13
+2026-12-26T02:47:22.2007850Z   vite-plugin-pwa@1.3.0 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13
+2026-12-26T02:47:22.2008758Z   vite@8.4.6 requires esbuild@^0.27.0 || ^0.28.0
+2026-12-26T02:47:22.2009648Z   @tailwindcss/vite@4.3.3 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6
+2026-12-26T02:47:22.2010606Z   @vitejs/plugin-react@5.2.0 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6
+2026-12-26T02:47:22.2011566Z   vite-plugin-pwa@1.3.0 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6
+2026-12-26T02:47:22.2012779Z   A patched version exists for esbuild, but the available update path still resolves it to 0.18.20
+2026-12-26T02:47:22.2014111Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Dependabot could not find an allowed non-vulnerable version
+2026-12-26T02:47:22.5464566Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:22.5466185Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Detected package manager: npm
+2026-12-26T02:47:22.5467511Z 2026/12/26 02:47:22 INFO <job_1824747761> Checking if minimatch 5.1.9 needs updating
+2026-12-26T02:47:22.5468528Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> VulnerabilityAuditor: starting audit
+2026-12-26T02:47:22.5484915Z updater | 2026/12/26 02:47:22 INFO <job_1824747761> Started process PID: 1307 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:23.6620531Z   proxy | 2026/12/26 02:47:23 [064] GET https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:23.6832928Z   proxy | 2026/12/26 02:47:23 [064] 200 https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:23.7851591Z   proxy | 2026/12/26 02:47:23 [065] GET https://registry.npmjs.org:443/glob
+2026-12-26T02:47:23.8093538Z   proxy | 2026/12/26 02:47:23 [065] 200 https://registry.npmjs.org:443/glob
+2026-12-26T02:47:23.8362859Z   proxy | 2026/12/26 02:47:23 [066] GET https://registry.npmjs.org:443/workbox-build
+2026-12-26T02:47:23.8583881Z   proxy | 2026/12/26 02:47:23 [066] 200 https://registry.npmjs.org:443/workbox-build
+2026-12-26T02:47:23.8693293Z   proxy | 2026/12/26 02:47:23 [067] GET https://registry.npmjs.org:443/vite-plugin-pwa
+2026-12-26T02:47:23.8893342Z   proxy | 2026/12/26 02:47:23 [067] 200 https://registry.npmjs.org:443/vite-plugin-pwa
+2026-12-26T02:47:24.2427903Z   proxy | 2026/12/26 02:47:24 [068] GET https://registry.npmjs.org:443/vite-plugin-pwa
+2026-12-26T02:47:24.2623795Z   proxy | 2026/12/26 02:47:24 [068] 200 https://registry.npmjs.org:443/vite-plugin-pwa
+2026-12-26T02:47:24.2784336Z   proxy | 2026/12/26 02:47:24 [069] GET https://registry.npmjs.org:443/@vite-pwa%2fassets-generator
+2026-12-26T02:47:24.3303428Z   proxy | 2026/12/26 02:47:24 [069] 200 https://registry.npmjs.org:443/@vite-pwa%2fassets-generator
+2026-12-26T02:47:24.3375214Z   proxy | 2026/12/26 02:47:24 [070] GET https://registry.npmjs.org:443/vite
+2026-12-26T02:47:24.4054693Z   proxy | 2026/12/26 02:47:24 [070] 200 https://registry.npmjs.org:443/vite
+2026-12-26T02:47:25.6207730Z   proxy | 2026/12/26 02:47:25 [071] GET https://registry.npmjs.org:443/@types%2fnode
+2026-12-26T02:47:25.6575878Z   proxy | 2026/12/26 02:47:25 [071] 200 https://registry.npmjs.org:443/@types%2fnode
+2026-12-26T02:47:25.8850272Z   proxy | 2026/12/26 02:47:25 [072] GET https://registry.npmjs.org:443/@vitejs%2fdevtools
+2026-12-26T02:47:25.9134791Z   proxy | 2026/12/26 02:47:25 [072] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools
+2026-12-26T02:47:25.9243718Z   proxy | 2026/12/26 02:47:25 [073] GET https://registry.npmjs.org:443/@vitejs%2fdevtools-oxc
+2026-12-26T02:47:25.9519802Z   proxy | 2026/12/26 02:47:25 [073] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools-oxc
+2026-12-26T02:47:25.9588009Z   proxy | 2026/12/26 02:47:25 [074] GET https://registry.npmjs.org:443/@vitejs%2fdevtools-rolldown
+2026-12-26T02:47:25.9897994Z   proxy | 2026/12/26 02:47:25 [074] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools-rolldown
+2026-12-26T02:47:26.0027046Z   proxy | 2026/12/26 02:47:26 [075] GET https://registry.npmjs.org:443/@vitejs%2fdevtools-vite
+2026-12-26T02:47:26.0290612Z   proxy | 2026/12/26 02:47:26 [075] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools-vite
+2026-12-26T02:47:26.0370054Z   proxy | 2026/12/26 02:47:26 [076] GET https://registry.npmjs.org:443/@vitejs%2fdevtools-vite-task
+2026-12-26T02:47:26.0642038Z   proxy | 2026/12/26 02:47:26 [076] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools-vite-task
+2026-12-26T02:47:26.0685866Z   proxy | 2026/12/26 02:47:26 [077] GET https://registry.npmjs.org:443/@vitejs%2fdevtools-vitest
+2026-12-26T02:47:26.0938426Z   proxy | 2026/12/26 02:47:26 [077] 200 https://registry.npmjs.org:443/@vitejs%2fdevtools-vitest
+2026-12-26T02:47:26.0985433Z   proxy | 2026/12/26 02:47:26 [078] GET https://registry.npmjs.org:443/vitest
+2026-12-26T02:47:26.1338700Z   proxy | 2026/12/26 02:47:26 [078] 200 https://registry.npmjs.org:443/vitest
+2026-12-26T02:47:26.1744940Z   proxy | 2026/12/26 02:47:26 [079] GET https://registry.npmjs.org:443/@edge-runtime%2fvm
+2026-12-26T02:47:26.2354890Z   proxy | 2026/12/26 02:47:26 [079] 200 https://registry.npmjs.org:443/@edge-runtime%2fvm
+2026-12-26T02:47:26.2427682Z   proxy | 2026/12/26 02:47:26 [080] GET https://registry.npmjs.org:443/@opentelemetry%2fapi
+2026-12-26T02:47:26.2745550Z   proxy | 2026/12/26 02:47:26 [080] 200 https://registry.npmjs.org:443/@opentelemetry%2fapi
+2026-12-26T02:47:26.2849532Z   proxy | 2026/12/26 02:47:26 [081] GET https://registry.npmjs.org:443/@vitest%2fbrowser-playwright
+2026-12-26T02:47:26.3145251Z   proxy | 2026/12/26 02:47:26 [081] 200 https://registry.npmjs.org:443/@vitest%2fbrowser-playwright
+2026-12-26T02:47:26.3214375Z   proxy | 2026/12/26 02:47:26 [082] GET https://registry.npmjs.org:443/playwright
+2026-12-26T02:47:26.3504024Z   proxy | 2026/12/26 02:47:26 [082] 200 https://registry.npmjs.org:443/playwright
+2026-12-26T02:47:26.7216655Z   proxy | 2026/12/26 02:47:26 [083] GET https://registry.npmjs.org:443/@vitest%2fbrowser-preview
+2026-12-26T02:47:26.7465806Z   proxy | 2026/12/26 02:47:26 [083] 200 https://registry.npmjs.org:443/@vitest%2fbrowser-preview
+2026-12-26T02:47:26.7535038Z   proxy | 2026/12/26 02:47:26 [084] GET https://registry.npmjs.org:443/@vitest%2fbrowser-webdriverio
+2026-12-26T02:47:26.7780940Z   proxy | 2026/12/26 02:47:26 [084] 200 https://registry.npmjs.org:443/@vitest%2fbrowser-webdriverio
+2026-12-26T02:47:26.7835710Z   proxy | 2026/12/26 02:47:26 [085] GET https://registry.npmjs.org:443/webdriverio
+2026-12-26T02:47:26.8144027Z   proxy | 2026/12/26 02:47:26 [085] 200 https://registry.npmjs.org:443/webdriverio
+2026-12-26T02:47:26.8784542Z   proxy | 2026/12/26 02:47:26 [086] GET https://registry.npmjs.org:443/puppeteer-core
+2026-12-26T02:47:26.9054779Z   proxy | 2026/12/26 02:47:26 [086] 200 https://registry.npmjs.org:443/puppeteer-core
+2026-12-26T02:47:26.9337168Z   proxy | 2026/12/26 02:47:26 [087] GET https://registry.npmjs.org:443/@vitest%2fcoverage-istanbul
+2026-12-26T02:47:26.9684532Z   proxy | 2026/12/26 02:47:26 [087] 200 https://registry.npmjs.org:443/@vitest%2fcoverage-istanbul
+2026-12-26T02:47:26.9825353Z   proxy | 2026/12/26 02:47:26 [088] GET https://registry.npmjs.org:443/@vitest%2fcoverage-v8
+2026-12-26T02:47:27.0140143Z   proxy | 2026/12/26 02:47:27 [088] 200 https://registry.npmjs.org:443/@vitest%2fcoverage-v8
+2026-12-26T02:47:27.0245975Z   proxy | 2026/12/26 02:47:27 [089] GET https://registry.npmjs.org:443/@vitest%2fbrowser
+2026-12-26T02:47:27.0637945Z   proxy | 2026/12/26 02:47:27 [089] 200 https://registry.npmjs.org:443/@vitest%2fbrowser
+2026-12-26T02:47:27.0786008Z   proxy | 2026/12/26 02:47:27 [090] GET https://registry.npmjs.org:443/@vitest%2fui
+2026-12-26T02:47:27.1198141Z   proxy | 2026/12/26 02:47:27 [090] 200 https://registry.npmjs.org:443/@vitest%2fui
+2026-12-26T02:47:27.1437983Z   proxy | 2026/12/26 02:47:27 [091] GET https://registry.npmjs.org:443/happy-dom
+2026-12-26T02:47:27.1768879Z   proxy | 2026/12/26 02:47:27 [091] 200 https://registry.npmjs.org:443/happy-dom
+2026-12-26T02:47:27.2213310Z   proxy | 2026/12/26 02:47:27 [092] GET https://registry.npmjs.org:443/jsdom
+2026-12-26T02:47:27.2476994Z   proxy | 2026/12/26 02:47:27 [092] 200 https://registry.npmjs.org:443/jsdom
+2026-12-26T02:47:27.2693448Z   proxy | 2026/12/26 02:47:27 [093] GET https://registry.npmjs.org:443/@napi-rs%2fcanvas
+2026-12-26T02:47:27.3038451Z   proxy | 2026/12/26 02:47:27 [093] 200 https://registry.npmjs.org:443/@napi-rs%2fcanvas
+2026-12-26T02:47:27.3266235Z   proxy | 2026/12/26 02:47:27 [094] GET https://registry.npmjs.org:443/jiti
+2026-12-26T02:47:27.3483770Z   proxy | 2026/12/26 02:47:27 [094] 200 https://registry.npmjs.org:443/jiti
+2026-12-26T02:47:27.3582833Z   proxy | 2026/12/26 02:47:27 [095] GET https://registry.npmjs.org:443/less
+2026-12-26T02:47:27.3815969Z   proxy | 2026/12/26 02:47:27 [095] 200 https://registry.npmjs.org:443/less
+2026-12-26T02:47:27.3958974Z   proxy | 2026/12/26 02:47:27 [096] GET https://registry.npmjs.org:443/sass
+2026-12-26T02:47:27.4193634Z   proxy | 2026/12/26 02:47:27 [096] 200 https://registry.npmjs.org:443/sass
+2026-12-26T02:47:27.4377046Z   proxy | 2026/12/26 02:47:27 [097] GET https://registry.npmjs.org:443/sass-embedded
+2026-12-26T02:47:27.4567098Z   proxy | 2026/12/26 02:47:27 [097] 200 https://registry.npmjs.org:443/sass-embedded
+2026-12-26T02:47:27.4792136Z   proxy | 2026/12/26 02:47:27 [098] GET https://registry.npmjs.org:443/stylus
+2026-12-26T02:47:27.4976387Z   proxy | 2026/12/26 02:47:27 [098] 200 https://registry.npmjs.org:443/stylus
+2026-12-26T02:47:27.5066581Z   proxy | 2026/12/26 02:47:27 [099] GET https://registry.npmjs.org:443/sugarss
+2026-12-26T02:47:27.5221568Z   proxy | 2026/12/26 02:47:27 [099] 200 https://registry.npmjs.org:443/sugarss
+2026-12-26T02:47:27.5279724Z   proxy | 2026/12/26 02:47:27 [100] GET https://registry.npmjs.org:443/postcss
+2026-12-26T02:47:27.5566514Z   proxy | 2026/12/26 02:47:27 [100] 200 https://registry.npmjs.org:443/postcss
+2026-12-26T02:47:27.5723523Z   proxy | 2026/12/26 02:47:27 [101] GET https://registry.npmjs.org:443/terser
+2026-12-26T02:47:27.5955624Z   proxy | 2026/12/26 02:47:27 [101] 200 https://registry.npmjs.org:443/terser
+2026-12-26T02:47:27.6116959Z   proxy | 2026/12/26 02:47:27 [102] GET https://registry.npmjs.org:443/tsx
+2026-12-26T02:47:27.6306943Z   proxy | 2026/12/26 02:47:27 [102] 200 https://registry.npmjs.org:443/tsx
+2026-12-26T02:47:27.6413782Z   proxy | 2026/12/26 02:47:27 [103] GET https://registry.npmjs.org:443/yaml
+2026-12-26T02:47:27.6632602Z   proxy | 2026/12/26 02:47:27 [103] 200 https://registry.npmjs.org:443/yaml
+2026-12-26T02:47:27.6815990Z   proxy | 2026/12/26 02:47:27 [104] GET https://registry.npmjs.org:443/workbox-build
+2026-12-26T02:47:27.7093903Z   proxy | 2026/12/26 02:47:27 [104] 200 https://registry.npmjs.org:443/workbox-build
+2026-12-26T02:47:27.8933018Z   proxy | 2026/12/26 02:47:27 [105] GET https://registry.npmjs.org:443/lightningcss
+2026-12-26T02:47:27.9088214Z   proxy | 2026/12/26 02:47:27 [105] 200 https://registry.npmjs.org:443/lightningcss
+2026-12-26T02:47:28.0844906Z updater | 2026/12/26 02:47:28 INFO <job_1824747761> Process PID: 1307 completed with status: pid 1307 exit 0
+2026-12-26T02:47:28.0846498Z updater | 2026/12/26 02:47:28 INFO <job_1824747761> Total execution time: 5.54 seconds
+2026-12-26T02:47:28.0848023Z updater | 2026/12/26 02:47:28 INFO <job_1824747761> VulnerabilityAuditor: audit result not viable: dependency_still_vulnerable
+2026-12-26T02:47:28.1730290Z   proxy | 2026/12/26 02:47:28 [107] GET https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:28.1926314Z   proxy | 2026/12/26 02:47:28 [107] 200 https://registry.npmjs.org:443/minimatch
+2026-12-26T02:47:28.3079309Z   proxy | 2026/12/26 02:47:28 [109] HEAD https://registry.npmjs.org:443/minimatch/-/minimatch-6.2.2.tgz
+2026-12-26T02:47:28.3222552Z   proxy | 2026/12/26 02:47:28 [109] 200 https://registry.npmjs.org:443/minimatch/-/minimatch-6.2.2.tgz
+2026-12-26T02:47:28.3233088Z updater | 2026/12/26 02:47:28 INFO <job_1824747761> Lowest security fix version is 6.2.2
+2026-12-26T02:47:28.3234132Z 2026/12/26 02:47:28 INFO <job_1824747761> Adding dependencies as handled: (minimatch).
+2026-12-26T02:47:28.4011656Z   proxy | 2026/12/26 02:47:28 [111] HEAD https://registry.npmjs.org:443/minimatch/-/minimatch-11.0.27.tgz
+2026-12-26T02:47:28.4150524Z   proxy | 2026/12/26 02:47:28 [111] 200 https://registry.npmjs.org:443/minimatch/-/minimatch-11.0.27.tgz
+2026-12-26T02:47:28.4251077Z updater | 2026/12/26 02:47:28 INFO <job_1824747761> Started process PID: 1333 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:29.3787381Z updater | 2026/12/26 02:47:29 INFO <job_1824747761> Process PID: 1333 completed with status: pid 1333 exit 0
+2026-12-26T02:47:29.3788029Z 2026/12/26 02:47:29 INFO <job_1824747761> Total execution time: 0.95 seconds
+2026-12-26T02:47:29.3795539Z updater | 2026/12/26 02:47:29 INFO <job_1824747761> Requirements to unlock update_not_possible
+2026-12-26T02:47:29.3797993Z updater | 2026/12/26 02:47:29 INFO <job_1824747761> Requirements update strategy bump_versions
+2026-12-26T02:47:29.3799021Z 2026/12/26 02:47:29 INFO <job_1824747761> No update possible for minimatch 5.1.9
+2026-12-26T02:47:29.3822285Z updater | 2026/12/26 02:47:29 INFO <job_1824747761> Security advisory check for minimatch: versions=["5.1.9", "10.2.6"], requirements=[]
+2026-12-26T02:47:29.3914076Z updater | 2026/12/26 02:47:29 INFO <job_1824747761> Started process PID: 1346 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:30.3064209Z updater | 2026/12/26 02:47:30 INFO <job_1824747761> Process PID: 1346 completed with status: pid 1346 exit 0
+2026-12-26T02:47:30.3065345Z updater | 2026/12/26 02:47:30 INFO <job_1824747761> Total execution time: 0.92 seconds
+2026-12-26T02:47:30.3068433Z updater | 2026/12/26 02:47:30 INFO <job_1824747761> Security update not possible for minimatch in group npm_and_yarn: vite-plugin-pwa@1.3.0 requires minimatch@^5.0.1 via a transitive dependency on filelist@1.0.6
+2026-12-26T02:47:30.3136130Z updater | 2026/12/26 02:47:30 INFO <job_1824747761> Started process PID: 1359 with command: node /opt/npm_and_yarn/dist/run.js
+2026-12-26T02:47:31.3473485Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Process PID: 1359 completed with status: pid 1359 exit 0
+2026-12-26T02:47:31.3474547Z 2026/12/26 02:47:31 INFO <job_1824747761> Total execution time: 1.03 seconds
+2026-12-26T02:47:31.3504590Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> The latest possible version that can be installed is 5.1.9 because of the following conflicting dependencies:
+2026-12-26T02:47:31.3505697Z 
+2026-12-26T02:47:31.3506208Z   vite-plugin-pwa@1.3.0 requires minimatch@^5.0.1 via a transitive dependency on filelist@1.0.6
+2026-12-26T02:47:31.3507358Z   vite-plugin-pwa@1.3.0 requires minimatch@^10.1.1 via a transitive dependency on glob@11.1.0
+2026-12-26T02:47:31.3508542Z   A patched version exists for minimatch, but the available update path still resolves it to 10.2.6
+2026-12-26T02:47:31.3510682Z 2026/12/26 02:47:31 INFO <job_1824747761> The earliest fixed version is 6.2.2.
+2026-12-26T02:47:31.3533740Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Started process PID: 1372 with command: {} git reset --hard 36c1f3b7d1a1994abdd415c18ffd5a119304bef1 {}
+2026-12-26T02:47:31.3897463Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Process PID: 1372 completed with status: pid 1372 exit 0
+2026-12-26T02:47:31.3899216Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Total execution time: 0.04 seconds
+2026-12-26T02:47:31.3907111Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Started process PID: 1379 with command: {} git clean -fx . {}
+2026-12-26T02:47:31.3961982Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Process PID: 1379 completed with status: pid 1379 exit 0
+2026-12-26T02:47:31.3963477Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:31.3969604Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Started process PID: 1386 with command: {} git stash clear {}
+2026-12-26T02:47:31.4045766Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Process PID: 1386 completed with status: pid 1386 exit 0
+2026-12-26T02:47:31.4047074Z 2026/12/26 02:47:31 INFO <job_1824747761> Total execution time: 0.01 seconds
+2026-12-26T02:47:31.4048509Z 2026/12/26 02:47:31 INFO <job_1824747761> Applying GroupDependencySelector filtering for group 'npm_and_yarn'
+2026-12-26T02:47:31.4049822Z 2026/12/26 02:47:31 INFO <job_1824747761> No dependencies were filtered out
+2026-12-26T02:47:31.4050459Z 2026/12/26 02:47:31 INFO <job_1824747761> Nothing to update for Dependency Group: 'npm_and_yarn'
+2026-12-26T02:47:31.4445244Z   proxy | 2026/12/26 02:47:31 [113] POST /update_jobs/1824747761/record_update_job_error
+2026-12-26T02:47:31.4983529Z   proxy | 2026/12/26 02:47:31 [113] 204 /update_jobs/1824747761/record_update_job_error
+2026-12-26T02:47:31.5817425Z   proxy | 2026/12/26 02:47:31 [115] POST /update_jobs/1824747761/record_update_job_error
+2026-12-26T02:47:31.6399022Z   proxy | 2026/12/26 02:47:31 [115] 204 /update_jobs/1824747761/record_update_job_error
+2026-12-26T02:47:31.6412515Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Found no dependencies to update after filtering allowed updates in /
+2026-12-26T02:47:31.7387213Z   proxy | 2026/12/26 02:47:31 [117] PATCH /update_jobs/1824747761/mark_as_processed
+2026-12-26T02:47:31.9079811Z   proxy | 2026/12/26 02:47:31 [117] 204 /update_jobs/1824747761/mark_as_processed
+2026-12-26T02:47:31.9103526Z updater | 2026/12/26 02:47:31 INFO <job_1824747761> Finished job processing
+2026-12-26T02:47:31.9364014Z updater | 2026/12/26 02:47:31 INFO Results:
+2026-12-26T02:47:31.9366191Z Dependabot encountered '2' error(s) during execution, please check the logs for more details.
+2026-12-26T02:47:31.9368367Z +-------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+2026-12-26T02:47:31.9370116Z |                                                                              Errors                                                                               |
+2026-12-26T02:47:31.9371891Z +------------------------------+------------------------------------------------------------------------------------------------------------------------------------+
+2026-12-26T02:47:31.9373742Z | Type                         | Details                                                                                                                            |
+2026-12-26T02:47:31.9375336Z +------------------------------+------------------------------------------------------------------------------------------------------------------------------------+
+2026-12-26T02:47:31.9377090Z | security_update_not_possible | {                                                                                                                                  |
+2026-12-26T02:47:31.9379178Z |                              |   "dependency-name": "esbuild",                                                                                                    |
+2026-12-26T02:47:31.9380770Z |                              |   "latest-resolvable-version": "0.28.2",                                                                                           |
+2026-12-26T02:47:31.9382377Z |                              |   "lowest-non-vulnerable-version": null,                                                                                           |
+2026-12-26T02:47:31.9384249Z |                              |   "conflicting-dependencies": [                                                                                                    |
+2026-12-26T02:47:31.9385588Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9387321Z |                              |       "explanation": "drizzle-kit@0.31.10 requires esbuild@~0.18.20 via a transitive dependency on @esbuild-kit/core-utils@3.3.2", |
+2026-12-26T02:47:31.9389078Z |                              |       "name": "@esbuild-kit/core-utils",                                                                                           |
+2026-12-26T02:47:31.9390486Z |                              |       "version": "3.3.2",                                                                                                          |
+2026-12-26T02:47:31.9391831Z |                              |       "requirement": "~0.18.20"                                                                                                    |
+2026-12-26T02:47:31.9393352Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9394579Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9396067Z |                              |       "explanation": "drizzle-kit@0.31.10 requires esbuild@^0.25.4",                                                               |
+2026-12-26T02:47:31.9397948Z |                              |       "name": "drizzle-kit",                                                                                                       |
+2026-12-26T02:47:31.9399373Z |                              |       "version": "0.31.10",                                                                                                        |
+2026-12-26T02:47:31.9400676Z |                              |       "requirement": "^0.25.4"                                                                                                     |
+2026-12-26T02:47:31.9402014Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9403530Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9405065Z |                              |       "explanation": "tsx@4.23.13 requires esbuild@~0.28.0",                                                                       |
+2026-12-26T02:47:31.9406560Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9407826Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9409210Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9410849Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9412150Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9413808Z |                              |       "explanation": "drizzle-kit@0.31.10 requires esbuild@~0.28.0 via tsx@4.23.13",                                               |
+2026-12-26T02:47:31.9415368Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9416738Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9418156Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9419519Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9420717Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9422247Z |                              |       "explanation": "vite@8.4.6 requires esbuild@~0.28.0 via tsx@4.23.13",                                                        |
+2026-12-26T02:47:31.9424070Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9425353Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9426785Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9428374Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9429722Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9431350Z |                              |       "explanation": "@tailwindcss/vite@4.3.3 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13",                |
+2026-12-26T02:47:31.9433273Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9434795Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9436148Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9437560Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9438851Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9440494Z |                              |       "explanation": "@vitejs/plugin-react@5.2.0 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13",             |
+2026-12-26T02:47:31.9442401Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9444156Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9445601Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9446977Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9448288Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9449899Z |                              |       "explanation": "vite-plugin-pwa@1.3.0 requires esbuild@~0.28.0 via a transitive dependency on tsx@4.23.13",                  |
+2026-12-26T02:47:31.9451570Z |                              |       "name": "tsx",                                                                                                               |
+2026-12-26T02:47:31.9453077Z |                              |       "version": "4.23.13",                                                                                                        |
+2026-12-26T02:47:31.9454529Z |                              |       "requirement": "~0.28.0"                                                                                                     |
+2026-12-26T02:47:31.9455826Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9457129Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9458620Z |                              |       "explanation": "vite@8.4.6 requires esbuild@^0.27.0 || ^0.28.0",                                                             |
+2026-12-26T02:47:31.9460409Z |                              |       "name": "vite",                                                                                                              |
+2026-12-26T02:47:31.9461837Z |                              |       "version": "8.4.6",                                                                                                          |
+2026-12-26T02:47:31.9463407Z |                              |       "requirement": "^0.27.0 || ^0.28.0"                                                                                          |
+2026-12-26T02:47:31.9464623Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9465649Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9467087Z |                              |       "explanation": "@tailwindcss/vite@4.3.3 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6",                                 |
+2026-12-26T02:47:31.9468515Z |                              |       "name": "vite",                                                                                                              |
+2026-12-26T02:47:31.9469726Z |                              |       "version": "8.4.6",                                                                                                          |
+2026-12-26T02:47:31.9470968Z |                              |       "requirement": "^0.27.0 || ^0.28.0"                                                                                          |
+2026-12-26T02:47:31.9472403Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9473719Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9475208Z |                              |       "explanation": "@vitejs/plugin-react@5.2.0 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6",                              |
+2026-12-26T02:47:31.9476709Z |                              |       "name": "vite",                                                                                                              |
+2026-12-26T02:47:31.9478003Z |                              |       "version": "8.4.6",                                                                                                          |
+2026-12-26T02:47:31.9479282Z |                              |       "requirement": "^0.27.0 || ^0.28.0"                                                                                          |
+2026-12-26T02:47:31.9480530Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9481566Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9483216Z |                              |       "explanation": "vite-plugin-pwa@1.3.0 requires esbuild@^0.27.0 || ^0.28.0 via vite@8.4.6",                                   |
+2026-12-26T02:47:31.9484607Z |                              |       "name": "vite",                                                                                                              |
+2026-12-26T02:47:31.9485789Z |                              |       "version": "8.4.6",                                                                                                          |
+2026-12-26T02:47:31.9487046Z |                              |       "requirement": "^0.27.0 || ^0.28.0"                                                                                          |
+2026-12-26T02:47:31.9488473Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9489672Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9490900Z |                              |       "dependency_name": "esbuild",                                                                                                |
+2026-12-26T02:47:31.9492249Z |                              |       "fix_available": false,                                                                                                      |
+2026-12-26T02:47:31.9493587Z |                              |       "fix_updates": [],                                                                                                           |
+2026-12-26T02:47:31.9494815Z |                              |       "top_level_ancestors": [],                                                                                                   |
+2026-12-26T02:47:31.9496114Z |                              |       "blocking_dependencies": [                                                                                                   |
+2026-12-26T02:47:31.9497331Z |                              |         {                                                                                                                          |
+2026-12-26T02:47:31.9498553Z |                              |           "name": "@esbuild-kit/core-utils",                                                                                       |
+2026-12-26T02:47:31.9500011Z |                              |           "version": "3.3.2",                                                                                                      |
+2026-12-26T02:47:31.9501240Z |                              |           "requirement": "~0.18.20",                                                                                               |
+2026-12-26T02:47:31.9502613Z |                              |           "top_level_ancestor": "drizzle-kit"                                                                                      |
+2026-12-26T02:47:31.9504021Z |                              |         },                                                                                                                         |
+2026-12-26T02:47:31.9505145Z |                              |         {                                                                                                                          |
+2026-12-26T02:47:31.9506328Z |                              |           "name": "drizzle-kit",                                                                                                   |
+2026-12-26T02:47:31.9507572Z |                              |           "version": "0.31.10",                                                                                                    |
+2026-12-26T02:47:31.9508708Z |                              |           "requirement": "^0.25.4",                                                                                                |
+2026-12-26T02:47:31.9510114Z |                              |           "top_level_ancestor": "drizzle-kit"                                                                                      |
+2026-12-26T02:47:31.9511380Z |                              |         }                                                                                                                          |
+2026-12-26T02:47:31.9512404Z |                              |       ],                                                                                                                           |
+2026-12-26T02:47:31.9514101Z |                              |       "explanation": "A patched version exists for esbuild, but the available update path still resolves it to 0.18.20"            |
+2026-12-26T02:47:31.9515817Z |                              |     }                                                                                                                              |
+2026-12-26T02:47:31.9517019Z |                              |   ]                                                                                                                                |
+2026-12-26T02:47:31.9518157Z |                              | }                                                                                                                                  |
+2026-12-26T02:47:31.9519422Z | security_update_not_possible | {                                                                                                                                  |
+2026-12-26T02:47:31.9520847Z |                              |   "dependency-name": "minimatch",                                                                                                  |
+2026-12-26T02:47:31.9522416Z |                              |   "latest-resolvable-version": "5.1.9",                                                                                            |
+2026-12-26T02:47:31.9524132Z |                              |   "lowest-non-vulnerable-version": "6.2.2",                                                                                        |
+2026-12-26T02:47:31.9525608Z |                              |   "conflicting-dependencies": [                                                                                                    |
+2026-12-26T02:47:31.9526956Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9528831Z |                              |       "explanation": "vite-plugin-pwa@1.3.0 requires minimatch@^5.0.1 via a transitive dependency on filelist@1.0.6",              |
+2026-12-26T02:47:31.9530369Z |                              |       "name": "filelist",                                                                                                          |
+2026-12-26T02:47:31.9531658Z |                              |       "version": "1.0.6",                                                                                                          |
+2026-12-26T02:47:31.9533106Z |                              |       "requirement": "^5.0.1"                                                                                                      |
+2026-12-26T02:47:31.9534361Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9535554Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9537177Z |                              |       "explanation": "vite-plugin-pwa@1.3.0 requires minimatch@^10.1.1 via a transitive dependency on glob@11.1.0",                |
+2026-12-26T02:47:31.9538711Z |                              |       "name": "glob",                                                                                                              |
+2026-12-26T02:47:31.9539976Z |                              |       "version": "11.1.0",                                                                                                         |
+2026-12-26T02:47:31.9541283Z |                              |       "requirement": "^10.1.1"                                                                                                     |
+2026-12-26T02:47:31.9542550Z |                              |     },                                                                                                                             |
+2026-12-26T02:47:31.9543882Z |                              |     {                                                                                                                              |
+2026-12-26T02:47:31.9545369Z |                              |       "dependency_name": "minimatch",                                                                                              |
+2026-12-26T02:47:31.9546853Z |                              |       "fix_available": false,                                                                                                      |
+2026-12-26T02:47:31.9548177Z |                              |       "fix_updates": [],                                                                                                           |
+2026-12-26T02:47:31.9549380Z |                              |       "top_level_ancestors": [],                                                                                                   |
+2026-12-26T02:47:31.9550739Z |                              |       "blocking_dependencies": [                                                                                                   |
+2026-12-26T02:47:31.9552031Z |                              |         {                                                                                                                          |
+2026-12-26T02:47:31.9553309Z |                              |           "name": "glob",                                                                                                          |
+2026-12-26T02:47:31.9554467Z |                              |           "version": "11.1.0",                                                                                                     |
+2026-12-26T02:47:31.9555514Z |                              |           "requirement": "^10.1.1",                                                                                                |
+2026-12-26T02:47:31.9557125Z |                              |           "top_level_ancestor": "vite-plugin-pwa"                                                                                  |
+2026-12-26T02:47:31.9558351Z |                              |         }                                                                                                                          |
+2026-12-26T02:47:31.9559421Z |                              |       ],                                                                                                                           |
+2026-12-26T02:47:31.9560923Z |                              |       "explanation": "A patched version exists for minimatch, but the available update path still resolves it to 10.2.6"           |
+2026-12-26T02:47:31.9562401Z |                              |     }                                                                                                                              |
+2026-12-26T02:47:31.9563609Z |                              |   ]                                                                                                                                |
+2026-12-26T02:47:31.9564814Z |                              | }                                                                                                                                  |
+2026-12-26T02:47:31.9566210Z +------------------------------+------------------------------------------------------------------------------------------------------------------------------------+
+2026-12-26T02:47:32.0773261Z Failure running container 6fb10a21d40fecd64e8f496831592d7d6978e375ae73f2502a0d116d4243d58c: Error: Command failed with exit code 1: /bin/sh -c $DEPENDABOT_HOME/dependabot-updater/bin/run update_files
+2026-12-26T02:47:32.5756117Z Cleaned up container 6fb10a21d40fecd64e8f496831592d7d6978e375ae73f2502a0d116d4243d58c
+2026-12-26T02:47:32.5856193Z   proxy | 2026/12/26 02:47:32 0/99 calls cached (0%)
+2026-12-26T02:47:32.5857059Z 2026/12/26 02:47:32 Posting metrics to remote API endpoint
+2026-12-26T02:47:33.0415686Z ##[error]Dependabot encountered an error performing the update
+
+Error: The updater encountered one or more errors.
+
+For more information see: https://github.com/xpallares1987-ai/BPMN-Modeler/network/updates/1824747761 (write access to the repository is required to view the log)
+2026-12-26T02:47:33.0425814Z 🤖 ~ finished: error reported to Dependabot ~
+2026-12-26T02:47:33.0576608Z Post job cleanup.
+2026-12-26T02:47:33.2041877Z Cleaning up orphan processes
