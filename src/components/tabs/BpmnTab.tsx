@@ -27,6 +27,7 @@ const LayoutSnapshotsPanel = React.lazy(() => import('../panels/LayoutSnapshotsP
 const InfoDrawer = React.lazy(() => import('../drawers/InfoDrawer'));
 import BpmnPresetsPalette from '../modeler/BpmnPresetsPalette';
 import BpmnSimulatorDrawer from '../drawers/BpmnSimulatorDrawer';
+import BpmnSimulationModeOverlay from '../bpmn/BpmnSimulationModeOverlay';
 const CommentsDrawer = React.lazy(() => import('../drawers/CommentsDrawer'));
 import ModelerToolbar from '../modeler/ModelerToolbar';
 const DocumentationModal = React.lazy(() => import('../modals/DocumentationModal'));
@@ -34,7 +35,7 @@ import HistoryPanel from '../panels/HistoryPanel';
 import BpmnBreadcrumbs from '../modeler/BpmnBreadcrumbs';
 import GhostBpmnViewer from '../modeler/GhostBpmnViewer';
 import DiagramLockBanner from '../modeler/DiagramLockBanner';
-import { Info, Compass, Puzzle, StickyNote, Wand2, RotateCcw, GitBranch } from 'lucide-react';
+import { Info, Compass, Puzzle, StickyNote, Wand2, RotateCcw, GitBranch, Play } from 'lucide-react';
 import { useShortcuts } from '../../hooks/shared/useShortcuts';
 import { useBpmnHistory } from '../../hooks/bpmn/useBpmnHistory';
 import { useBpmnAutoLayout } from '../../hooks/bpmn/useBpmnAutoLayout';
@@ -119,6 +120,7 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
   const [isLayoutSnapshotsOpen, setIsLayoutSnapshotsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
+  const [isStepSimulationOpen, setIsStepSimulationOpen] = useState(false);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const setIsShortcutsOpen = useWorkspaceStore(state => state.setIsShortcutsOpen);
   const snapToGrid = useWorkspaceStore(state => state.snapToGrid);
@@ -744,6 +746,11 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
     'alt+h': (e) => { e.preventDefault(); setShowHistory(prev => !prev); },
     'alt+g, shift+g': (e) => { e.preventDefault(); handleToggleSnapToGrid(); },
     'alt+l': (e) => { e.preventDefault(); handleAutoLayout(); },
+    'alt+s': (e) => {
+      e.preventDefault();
+      setIsSimulatorOpen(false);
+      setIsStepSimulationOpen(prev => !prev);
+    },
     'alt+shift+s': (e) => { e.preventDefault(); handleExportSVG(); },
     'alt+shift+p': (e) => { e.preventDefault(); handleExportPNG(); },
     'shift+?': (e) => { e.preventDefault(); setIsShortcutsOpen(prev => !prev); },
@@ -1552,7 +1559,15 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
         onImport={handleImport}
         importAccept=".bpmn,.xml"
         onInteractiveDmnToggle={() => setIsInteractiveDmnOpen(true)}
-        onSimulatorToggle={() => setIsSimulatorOpen(!isSimulatorOpen)}
+        onStepSimulationToggle={() => {
+          setIsSimulatorOpen(false);
+          setIsStepSimulationOpen((prev) => !prev);
+        }}
+        isStepSimulationActive={isStepSimulationOpen}
+        onSimulatorToggle={() => {
+          setIsStepSimulationOpen(false);
+          setIsSimulatorOpen((prev) => !prev);
+        }}
         onTemplatesToggle={() => setIsTemplatesOpen(!isTemplatesOpen)}
         onLayoutSnapshotsToggle={() => setIsLayoutSnapshotsOpen(!isLayoutSnapshotsOpen)}
         
@@ -1576,17 +1591,33 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
 
           {modeler && <BpmnBreadcrumbs modeler={modeler} />}
 
-          {/* Quick Gateway Condition Editor Trigger */}
-          {canEdit && !isLocked && (
-            <button
-              type="button"
-              onClick={handleOpenGatewayEditor}
-              className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-semibold transition-colors cursor-pointer"
-              title="Open visual editor for BPMN gateway conditions"
-            >
-              <GitBranch className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Gateway Conditions</span>
-            </button>
+          {/* Quick Canvas Actions: Step Simulation Mode & Gateway Conditions */}
+          {!isStepSimulationOpen && (
+            <div className="absolute top-16 right-4 z-20 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSimulatorOpen(false);
+                  setIsStepSimulationOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white border border-sky-600 shadow-sm text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="Launch step-by-step BPMN Simulation Mode with GSID & DMN Carrier Selection (Alt+S)"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Simulation Mode</span>
+              </button>
+              {canEdit && !isLocked && (
+                <button
+                  type="button"
+                  onClick={handleOpenGatewayEditor}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title="Open visual editor for BPMN gateway conditions"
+                >
+                  <GitBranch className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <span>Gateway Conditions</span>
+                </button>
+              )}
+            </div>
           )}
 
           <div 
@@ -1814,6 +1845,11 @@ export default function BpmnTab({ isActive = true }: BpmnTabProps = {}) {
       />
 
       <BpmnSimulatorDrawer isOpen={isSimulatorOpen} onClose={() => setIsSimulatorOpen(false)} modeler={modeler} />
+      <BpmnSimulationModeOverlay
+        isOpen={isStepSimulationOpen}
+        onClose={() => setIsStepSimulationOpen(false)}
+        modeler={modeler}
+      />
       <InfoDrawer element={selectedElement} isOpen={isInfoOpen} onClose={() => setIsInfoOpen(false)} />
       <CommentsDrawer 
         modelType="bpmn" 

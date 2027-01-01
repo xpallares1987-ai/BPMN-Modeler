@@ -52,6 +52,8 @@ interface ModelerToolbarProps {
   onExtensionsToggle?: () => void;
   onRadialMenuToggle?: () => void;
   onSimulatorToggle?: () => void;
+  onStepSimulationToggle?: () => void;
+  isStepSimulationActive?: boolean;
   onInteractiveDmnToggle?: () => void;
   onSyncDmn?: () => void;
   onSyncBpmn?: () => void;
@@ -100,6 +102,8 @@ export default function ModelerToolbar({
   onExtensionsToggle,
   onRadialMenuToggle,
   onSimulatorToggle,
+  onStepSimulationToggle,
+  isStepSimulationActive = false,
   onInteractiveDmnToggle,
   onSyncDmn,
   onSyncBpmn,
@@ -456,6 +460,24 @@ export default function ModelerToolbar({
         </button>
       )}
 
+      {onStepSimulationToggle && type === 'bpmn' && (
+        <button
+          id="toolbar-bpmn-step-sim-btn"
+          type="button"
+          onClick={onStepSimulationToggle}
+          aria-pressed={isStepSimulationActive}
+          className={`flex items-center space-x-1.5 px-2.5 py-1 rounded transition-colors text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+            isStepSimulationActive
+              ? 'bg-sky-600 text-white hover:bg-sky-700 border border-sky-600 shadow-2xs'
+              : 'bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700/80 shadow-2xs'
+          }`}
+          title="Step-by-step BPMN Simulation Mode with GSID & DMN Carrier Selection (Alt+S)"
+        >
+          <Play className="w-3.5 h-3.5 fill-current" />
+          <span className="hidden sm:inline">{isStepSimulationActive ? 'Simulating' : 'Simulate'}</span>
+        </button>
+      )}
+
       {onSimulatorToggle && (
         <button 
           id="toolbar-evaluator-btn"
@@ -465,10 +487,10 @@ export default function ModelerToolbar({
               ? 'bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 shadow-2xs'
               : 'hover:bg-blue-50 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400'
           }`}
-          title={type === 'dmn' ? "Open DMN Decision Evaluator & Test Bench (Alt+E)" : "Open Test Bench"}
+          title={type === 'dmn' ? "Open DMN Decision Evaluator & Test Bench (Alt+E)" : "Open FCL Monte Carlo Process Simulator"}
         >
           <Play className="w-3.5 h-3.5 fill-current" />
-          <span className="hidden sm:inline">{type === 'dmn' ? 'Evaluator' : 'Test'}</span>
+          <span className="hidden sm:inline">{type === 'dmn' ? 'Evaluator' : 'Monte Carlo'}</span>
         </button>
       )}
 
