@@ -1,0 +1,72 @@
+version: 3
+inheritance: true
+language: en-US
+
+verify:
+  auto_verify:
+    enabled: true
+
+reviews:
+  output:
+    review_info: true
+    review_details: true
+    agent_fixes: true
+    summary:
+      placement: description
+    walkthrough:
+      collapse: true
+      review_status: true
+      changed_files_summary: true
+      related_issues: true
+      related_prs: true
+    metadata:
+      labels:
+        mode: apply
+      reviewers:
+        assign_on_drafts: false
+        mode: apply
+
+  tools:
+    ast-grep:
+      enabled: true
+    shellcheck:
+      enabled: true
+    markdownlint:
+      enabled: true
+    github-checks:
+      enabled: true
+    languagetool:
+      enabled: false
+    gitleaks:
+      enabled: true
+    yamllint:
+      enabled: true
+    eslint:
+      enabled: true
+      e18e:
+        enabled: true
+
+  behavior:
+    profile: assertive
+    path_filters:
+      - "!package-lock.json"
+      - "!public/assets/**"
+      - "!public/*.svg"
+      - "!**/dist/**"
+      - "!**/coverage/**"
+    auto_approvals:
+      enabled: true
+      min_blocking_severity: major
+      approve_on_skipped_review: false
+      max_merge_risk: low
+      allow_author_approval: false
+      max_security_risk: low
+      override_requested_reviewers_only: true
+    code_guidelines:
+      enabled: true
+    multi_repo_analysis:
+      automatic_linking_mode: auto
+
+fun:
+  in_progress_fortune: true
+  art: true
